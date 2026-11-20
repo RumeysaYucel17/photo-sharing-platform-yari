@@ -124,7 +124,7 @@ jobs:
         working-directory: api
         run: |
           npm ci
-          API_URL=http://localhost GROUP_PHOTO=../web/e2e/fixtures/group.jpg OTHER_FACE=../face/tests/fixtures/other.png npm run test:e2e
+          API_URL=http://localhost GROUP_PHOTO=../web/e2e/fixtures/group.jpg OTHER_FACE=../face/tests/fixtures/other.png SELFIE_PHOTO=../face/tests/fixtures/selfie.jpg npm run test:e2e
       - name: Tarayıcı testleri
         working-directory: web
         run: |

@@ -211,7 +211,7 @@ Son çalıştırma sonuçları:
 
 ```bash
 cd api
-API_URL=http://localhost:4000 GROUP_PHOTO=../web/e2e/fixtures/group.jpg OTHER_FACE=../face/tests/fixtures/other.png npm run test:e2e
+API_URL=http://localhost:4000 GROUP_PHOTO=../web/e2e/fixtures/group.jpg OTHER_FACE=../face/tests/fixtures/other.png SELFIE_PHOTO=../face/tests/fixtures/selfie.jpg npm run test:e2e
 ```
 
 **Playwright** testinde selfie adımı için sahte kamera görüntüsü gerekir:

@@ -118,31 +118,37 @@ async function main() {
   });
   ok('orijinal dosya arkadan yüklendi');
 
-  // 7) Misafir: selfie (fotoğraftaki en büyük yüzü kırpıp hafif değiştiriyoruz)
-  const faceRes = await fetch(`${process.env.FACE_URL || 'http://localhost:8000'}/embed?mode=selfie`, {
-    method: 'POST',
-    body: (() => {
-      const f = new FormData();
-      f.append('file', new Blob([preview]), 'a.jpg');
-      return f;
-    })(),
-  }).then((x) => x.json());
-  const meta = await sharp(preview).metadata();
-  const [x1, y1, x2, y2] = faceRes.faces[0].bbox;
-  const pad = (x2 - x1) * 0.6;
-  const left = Math.max(0, Math.round(x1 - pad));
-  const top = Math.max(0, Math.round(y1 - pad));
-  const selfie = await sharp(preview)
-    .extract({
-      left,
-      top,
-      width: Math.min(meta.width - left, Math.round(x2 - x1 + 2 * pad)),
-      height: Math.min(meta.height - top, Math.round(y2 - y1 + 2 * pad)),
-    })
-    .resize(720)
-    .modulate({ brightness: 1.1 })
-    .jpeg({ quality: 70 })
-    .toBuffer();
+  // 7) Misafir: selfie. SELFIE_PHOTO verilmişse o dosya kullanılır; verilmemişse yüz servisine
+  //    doğrudan erişilerek grup fotoğrafındaki en büyük yüz kırpılır ve hafifçe değiştirilir.
+  let selfie;
+  if (process.env.SELFIE_PHOTO) {
+    selfie = await readFile(process.env.SELFIE_PHOTO);
+  } else {
+    const faceRes = await fetch(`${process.env.FACE_URL || 'http://localhost:8000'}/embed?mode=selfie`, {
+      method: 'POST',
+      body: (() => {
+        const f = new FormData();
+        f.append('file', new Blob([preview]), 'a.jpg');
+        return f;
+      })(),
+    }).then((x) => x.json());
+    const meta = await sharp(preview).metadata();
+    const [x1, y1, x2, y2] = faceRes.faces[0].bbox;
+    const pad = (x2 - x1) * 0.6;
+    const left = Math.max(0, Math.round(x1 - pad));
+    const top = Math.max(0, Math.round(y1 - pad));
+    selfie = await sharp(preview)
+      .extract({
+        left,
+        top,
+        width: Math.min(meta.width - left, Math.round(x2 - x1 + 2 * pad)),
+        height: Math.min(meta.height - top, Math.round(y2 - y1 + 2 * pad)),
+      })
+      .resize(720)
+      .modulate({ brightness: 1.1 })
+      .jpeg({ quality: 70 })
+      .toBuffer();
+  }
 
   const pub = (await api('GET', `/api/g/${ev.slug}`)).data.event;
   assert.equal(pub.studioName, 'Airforce Media');
