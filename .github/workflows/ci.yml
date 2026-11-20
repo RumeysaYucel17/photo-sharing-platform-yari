@@ -131,7 +131,7 @@ jobs:
           npm ci
           npx playwright install --with-deps chromium
           ffmpeg -version >/dev/null 2>&1 || sudo apt-get install -y ffmpeg
-          ffmpeg -loglevel error -loop 1 -i ../face/tests/fixtures/selfie.jpg -t 3 -vf "scale=640:480:force_original_aspect_ratio=decrease,pad=640:480:(ow-iw)/2:(oh-ih)/2" -pix_fmt yuv420p /tmp/selfie.y4m
+          ffmpeg -loglevel error -loop 1 -i ../face/tests/fixtures/selfie.jpg -t 3 -r 10 -pix_fmt yuv420p /tmp/selfie.y4m
           E2E_BASE_URL=http://localhost E2E_SELFIE_Y4M=/tmp/selfie.y4m npx playwright test
       - name: Loglar
         if: failure()

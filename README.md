@@ -217,7 +217,7 @@ API_URL=http://localhost:4000 GROUP_PHOTO=../web/e2e/fixtures/group.jpg OTHER_FA
 **Playwright** testinde selfie adımı için sahte kamera görüntüsü gerekir:
 
 ```bash
-ffmpeg -loop 1 -i face/tests/fixtures/selfie.jpg -t 3 -vf "scale=640:480:force_original_aspect_ratio=decrease,pad=640:480:(ow-iw)/2:(oh-ih)/2" -pix_fmt yuv420p /tmp/selfie.y4m
+ffmpeg -loop 1 -i face/tests/fixtures/selfie.jpg -t 3 -r 10 -pix_fmt yuv420p /tmp/selfie.y4m
 cd web && E2E_SELFIE_Y4M=/tmp/selfie.y4m npm run test:e2e
 ```
 
