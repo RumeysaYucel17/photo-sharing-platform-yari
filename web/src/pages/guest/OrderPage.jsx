@@ -1,0 +1,95 @@
+import { useEffect, useState } from 'react';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { api, store, tl } from '../../api.js';
+import { ErrorBox, Spinner } from '../../components/ui.jsx';
+
+export default function OrderPage() {
+  const { slug, orderId } = useParams();
+  const [params] = useSearchParams();
+  const key = params.get('key') || store.get(`ak_order_${orderId}`);
+  const [order, setOrder] = useState(null);
+  const [err, setErr] = useState(null);
+
+  useEffect(() => {
+    if (!key) {
+      setErr(new Error('Bu siparişi görmek için ödemeyi yaptığınız cihazdan açın.'));
+      return undefined;
+    }
+    let stop = false;
+    const load = async () => {
+      try {
+        const r = await api(`/g/${slug}/orders/${orderId}?key=${encodeURIComponent(key)}`);
+        if (stop) return;
+        setOrder(r.order);
+        if (r.order.status === 'pending') setTimeout(load, 2500);
+      } catch (e) {
+        setErr(e);
+      }
+    };
+    load();
+    return () => {
+      stop = true;
+    };
+  }, [slug, orderId, key]);
+
+  const saveAll = async () => {
+    // Telefonlarda tek tek indirme en güvenilir yol
+    for (const it of order.items) {
+      const a = Object.assign(document.createElement('a'), { href: it.downloadUrl, download: it.filename });
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      await new Promise((r) => setTimeout(r, 700));
+    }
+  };
+
+  return (
+    <div className="guest stack">
+      <div className="guest-head">
+        <h1>Siparişiniz</h1>
+      </div>
+      <ErrorBox error={err} />
+      {!order && !err && <Spinner />}
+      {order?.status === 'pending' && (
+        <div className="card empty">
+          <Spinner />
+          <p>Ödeme onayı bekleniyor…</p>
+        </div>
+      )}
+      {order?.status === 'failed' && (
+        <div className="card stack">
+          <div className="alert">Ödeme tamamlanamadı. Kartınızdan para çekilmedi.</div>
+          <Link className="btn primary block" to={`/e/${slug}`}>
+            Fotoğraflarıma dön
+          </Link>
+        </div>
+      )}
+      {order?.status === 'paid' && (
+        <>
+          <div className="alert ok">Ödemeniz alındı ({tl(order.totalTl)}). Teşekkürler!</div>
+          <button className="btn primary block lg" onClick={saveAll}>
+            Tümünü indir ({order.items.length})
+          </button>
+          <div className="thumbs">
+            {order.items.map((it) => (
+              <a key={it.photoId} className="thumb" href={it.downloadUrl} download={it.filename}>
+                {it.thumbUrl && <img src={it.thumbUrl} alt={it.filename} />}
+                <div className="meta">
+                  <span className="badge">{it.isOriginal ? 'Orijinal' : 'Yüksek kalite'}</span>
+                  <span className="badge dark">İndir</span>
+                </div>
+              </a>
+            ))}
+          </div>
+          <p className="small muted">
+            Bu sayfaya aynı cihazdan istediğiniz zaman dönebilirsiniz. Orijinal dosya henüz yüklenmemişse önce yüksek kaliteli sürüm
+            verilir; orijinal yüklendiğinde aynı bağlantıdan orijinal iner.
+          </p>
+          <Link className="btn block" to={`/e/${slug}`}>
+            Fotoğraflarıma dön
+          </Link>
+        </>
+      )}
+    </div>
+  );
+}

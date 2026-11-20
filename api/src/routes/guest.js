@@ -1,0 +1,276 @@
+/**
+ * Misafir akışı (masadaki QR kod -> /e/:slug)
+ *  - Açık rıza + selfie -> yüz vektörü -> içinde olduğu fotoğraflar (filigranlı)
+ *  - "Tekrar çekilmek istiyorum" -> fotoğrafçının paneline anlık bildirim
+ *  - Sepet -> iyzico -> temiz, yüksek çözünürlüklü indirme
+ */
+import { Router } from 'express';
+import multer from 'multer';
+import rateLimit from 'express-rate-limit';
+import { z } from 'zod';
+import { config } from '../config.js';
+import { many, one, query, toVector, tx } from '../db.js';
+import { guestSession } from '../lib/auth.js';
+import { embedFaces } from '../lib/face.js';
+import { startCheckout } from '../lib/payments.js';
+import { cleanUrls, downloadUrl, watermarkUrls } from '../lib/photoUrls.js';
+import { publish } from '../lib/redis.js';
+import { HttpError, randomToken, sha256 } from '../lib/util.js';
+import { calcTotals, normalizePhone } from '../lib/pricing.js';
+
+export { calcTotals, normalizePhone };
+
+const r = Router();
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 12 * 1024 * 1024 } });
+
+export const CONSENT_VERSION = 'v1';
+
+const selfieLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  limit: Number(process.env.SELFIE_RATE_LIMIT || 20),
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Çok fazla deneme yaptınız, birkaç dakika sonra tekrar deneyin.' },
+});
+
+async function eventBySlug(slug) {
+  const e = await one(`SELECT e.*, u.studio_name FROM events e JOIN users u ON u.user_id = e.photographer_id WHERE e.slug = $1`, [slug]);
+  if (!e || e.status === 'archived') throw new HttpError(404, 'Etkinlik bulunamadı');
+  return e;
+}
+
+export async function matchPhotos(eventId, embeddingVec) {
+  return many(
+    `SELECT p.*, m.dist FROM (
+        SELECT photo_id, MIN(embedding <=> $1::vector) AS dist
+          FROM faces WHERE event_id = $2 GROUP BY photo_id
+     ) m JOIN photos p ON p.photo_id = m.photo_id
+     WHERE m.dist < $3 AND p.status = 'ready'
+     ORDER BY p.created_at DESC`,
+    [embeddingVec, eventId, config.faceMatchMaxDistance],
+  );
+}
+
+async function presentPhotos(rows) {
+  const out = [];
+  for (const p of rows) {
+    out.push({
+      id: p.photo_id,
+      width: p.width,
+      height: p.height,
+      createdAt: p.created_at,
+      score: p.dist != null ? +(1 - p.dist).toFixed(3) : undefined,
+      ...(await watermarkUrls(p)),
+    });
+  }
+  return out;
+}
+
+r.get('/:slug', async (req, res) => {
+  const e = await eventBySlug(req.params.slug);
+  const c = await one(`SELECT count(*)::int AS n FROM photos WHERE event_id = $1 AND status = 'ready'`, [e.event_id]);
+  res.json({
+    event: {
+      title: e.title,
+      eventDate: e.event_date,
+      venue: e.venue,
+      studioName: e.studio_name,
+      pricePerPhotoTl: e.price_per_photo,
+      bundlePriceTl: e.bundle_price,
+      guestAccessEnabled: e.status !== 'draft',
+      tableCount: e.table_count,
+      photoCount: c.n,
+      expiresAt: e.expires_at,
+      consentVersion: CONSENT_VERSION,
+    },
+  });
+});
+
+r.post('/:slug/selfie', selfieLimiter, upload.single('selfie'), async (req, res) => {
+  const e = await eventBySlug(req.params.slug);
+  if (e.status === 'draft') throw new HttpError(403, 'Bu etkinlik henüz misafirlere açılmadı');
+  if (req.body.consent !== 'true') throw new HttpError(400, 'Devam etmek için açık rıza metnini onaylamanız gerekiyor');
+  if (!req.file) throw new HttpError(400, 'Selfie bulunamadı');
+
+  // Selfie yalnızca bellekte işlenir, hiçbir yere kaydedilmez (NFR-10).
+  const result = await embedFaces(req.file.buffer, 'selfie', 'selfie.jpg');
+  if (!result.faces.length) {
+    throw new HttpError(422, 'Fotoğrafta yüz bulunamadı. Işığa dönüp yüzünüz net görünecek şekilde tekrar deneyin.');
+  }
+  const vec = toVector(result.faces[0].embedding);
+
+  const token = randomToken(24);
+  const tableNo = req.body.tableNo ? String(req.body.tableNo).slice(0, 10) : null;
+  const s = await one(
+    `INSERT INTO guest_sessions (event_id, token_hash, face_embedding, table_no, consent_at, consent_version)
+     VALUES ($1,$2,$3,$4,now(),$5) RETURNING session_id`,
+    [e.event_id, sha256(token), vec, tableNo, CONSENT_VERSION],
+  );
+  const photos = await presentPhotos(await matchPhotos(e.event_id, vec));
+  res.status(201).json({ guestToken: token, sessionId: s.session_id, photos });
+});
+
+// Yeni yüklenen fotoğrafları görmek için: kayıtlı yüz vektörüyle yeniden ara
+r.get('/:slug/me', async (req, res) => {
+  const e = await eventBySlug(req.params.slug);
+  const s = await guestSession(req, e.event_id);
+  const row = await one('SELECT face_embedding::text AS v FROM guest_sessions WHERE session_id = $1', [s.session_id]);
+  const photos = row.v ? await presentPhotos(await matchPhotos(e.event_id, row.v)) : [];
+  res.json({ tableNo: s.table_no, photos });
+});
+
+// KVKK: misafir kendi yüz verisini istediği an silebilir (FR-23)
+r.delete('/:slug/me', async (req, res) => {
+  const e = await eventBySlug(req.params.slug);
+  const s = await guestSession(req, e.event_id);
+  await query('DELETE FROM guest_sessions WHERE session_id = $1', [s.session_id]);
+  res.json({ ok: true });
+});
+
+r.patch('/:slug/me', async (req, res) => {
+  const e = await eventBySlug(req.params.slug);
+  const s = await guestSession(req, e.event_id);
+  const { tableNo } = z.object({ tableNo: z.string().max(10).nullable() }).parse(req.body);
+  await query('UPDATE guest_sessions SET table_no = $1 WHERE session_id = $2', [tableNo, s.session_id]);
+  res.json({ ok: true });
+});
+
+// "Tekrar çekilmek istiyorum" (FR-19)
+r.post('/:slug/retake', async (req, res) => {
+  const e = await eventBySlug(req.params.slug);
+  const s = await guestSession(req, e.event_id);
+  const b = z
+    .object({
+      photoId: z.string().uuid().optional().nullable(),
+      tableNo: z.string().max(10).optional().nullable(),
+      note: z.string().max(200).optional().nullable(),
+    })
+    .parse(req.body);
+  if (b.photoId && !(await one('SELECT 1 FROM photos WHERE photo_id = $1 AND event_id = $2', [b.photoId, e.event_id]))) {
+    throw new HttpError(404, 'Fotoğraf bulunamadı');
+  }
+  // Aynı misafirden 3 dakika içinde gelen istekleri birleştir
+  const recent = await one(
+    `SELECT request_id FROM retake_requests
+      WHERE session_id = $1 AND status = 'open' AND created_at > now() - interval '3 minutes'`,
+    [s.session_id],
+  );
+  if (recent) return res.json({ ok: true, id: recent.request_id, duplicate: true });
+
+  const tableNo = b.tableNo || s.table_no;
+  const row = await one(
+    `INSERT INTO retake_requests (event_id, session_id, photo_id, table_no, note) VALUES ($1,$2,$3,$4,$5) RETURNING *`,
+    [e.event_id, s.session_id, b.photoId || null, tableNo, b.note || null],
+  );
+  await publish(e.event_id, {
+    type: 'retake',
+    id: row.request_id,
+    tableNo,
+    note: row.note,
+    photoId: row.photo_id,
+    text: tableNo ? `Masa ${tableNo} tekrar çekim istiyor` : 'Bir misafir tekrar çekim istiyor',
+  });
+  res.status(201).json({ ok: true, id: row.request_id });
+});
+
+// ---------------------------------------------------------------- satın alma (FR-20)
+const checkoutSchema = z.object({
+  photoIds: z.array(z.string().uuid()).max(500).default([]),
+  bundle: z.boolean().default(false),
+  buyer: z.object({
+    name: z.string().min(2).max(60),
+    surname: z.string().min(2).max(60),
+    email: z.string().email(),
+    phone: z.string().regex(/^\+?[0-9 ]{10,15}$/, 'Telefon numarası geçersiz'),
+  }),
+});
+
+r.post('/:slug/checkout', async (req, res) => {
+  const e = await eventBySlug(req.params.slug);
+  const s = await guestSession(req, e.event_id);
+  const b = checkoutSchema.parse(req.body);
+
+  let photos;
+  if (b.bundle) {
+    if (e.bundle_price == null) throw new HttpError(400, 'Bu etkinlikte paket satışı yok');
+    const row = await one('SELECT face_embedding::text AS v FROM guest_sessions WHERE session_id = $1', [s.session_id]);
+    photos = row.v ? await matchPhotos(e.event_id, row.v) : [];
+    if (!photos.length) throw new HttpError(400, 'Henüz fotoğrafınız yok');
+  } else {
+    if (!b.photoIds.length) throw new HttpError(400, 'Sepetiniz boş');
+    photos = await many(`SELECT * FROM photos WHERE event_id = $1 AND status = 'ready' AND photo_id = ANY($2::uuid[])`, [
+      e.event_id,
+      b.photoIds,
+    ]);
+    if (photos.length !== new Set(b.photoIds).size) throw new HttpError(400, 'Sepetteki bazı fotoğraflar bulunamadı');
+  }
+  const t = calcTotals({
+    count: photos.length,
+    pricePerPhoto: e.price_per_photo,
+    bundlePrice: e.bundle_price,
+    isBundle: b.bundle,
+    feePercent: config.payments.platformFeePercent,
+  });
+  if (t.total <= 0) throw new HttpError(400, 'Tutar sıfır olamaz');
+
+  const accessKey = randomToken(24);
+  const { order, items } = await tx(async (c) => {
+    const { rows } = await c.query(
+      `INSERT INTO orders (event_id, session_id, buyer_name, buyer_surname, buyer_email, buyer_phone,
+                           total_amount, platform_fee, is_bundle, access_token_hash)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING *`,
+      [
+        e.event_id,
+        s.session_id,
+        b.buyer.name,
+        b.buyer.surname,
+        b.buyer.email,
+        normalizePhone(b.buyer.phone),
+        t.total,
+        t.fee,
+        b.bundle,
+        sha256(accessKey),
+      ],
+    );
+    const its = [];
+    for (const p of photos) {
+      await c.query('INSERT INTO order_items (order_id, photo_id, unit_price) VALUES ($1,$2,$3)', [rows[0].order_id, p.photo_id, t.unit]);
+      its.push({ photo_id: p.photo_id, unit_price: t.unit });
+    }
+    return { order: rows[0], items: its };
+  });
+
+  const checkout = await startCheckout({ order, items, event: e, buyerIp: req.ip });
+  await query(
+    `INSERT INTO payments (order_id, provider, provider_token, amount, currency, status) VALUES ($1,$2,$3,$4,'TRY','initiated')`,
+    [order.order_id, checkout.provider, checkout.token, order.total_amount],
+  );
+  res.status(201).json({ orderId: order.order_id, accessKey, paymentPageUrl: checkout.paymentPageUrl, provider: checkout.provider });
+});
+
+// Sipariş durumu + ödendiyse indirme bağlantıları (FR-21)
+r.get('/:slug/orders/:orderId', async (req, res) => {
+  const e = await eventBySlug(req.params.slug);
+  const key = String(req.query.key || req.headers['x-order-key'] || '');
+  const o = await one('SELECT * FROM orders WHERE order_id = $1 AND event_id = $2', [req.params.orderId, e.event_id]);
+  if (!o || !key || sha256(key) !== o.access_token_hash) throw new HttpError(404, 'Sipariş bulunamadı');
+  const out = { id: o.order_id, status: o.status, totalTl: o.total_amount, createdAt: o.created_at, paidAt: o.paid_at, items: [] };
+  if (o.status === 'paid') {
+    const rows = await many(
+      `SELECT p.* FROM order_items i JOIN photos p ON p.photo_id = i.photo_id WHERE i.order_id = $1 ORDER BY p.created_at`,
+      [o.order_id],
+    );
+    for (const p of rows) {
+      out.items.push({
+        photoId: p.photo_id,
+        filename: p.original_filename,
+        isOriginal: p.original_uploaded,
+        downloadUrl: await downloadUrl(p),
+        ...(await cleanUrls(p)),
+      });
+    }
+  }
+  res.json({ order: out });
+});
+
+export default r;

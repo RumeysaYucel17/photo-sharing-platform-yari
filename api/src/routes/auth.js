@@ -1,0 +1,95 @@
+import { Router } from 'express';
+import bcrypt from 'bcryptjs';
+import { z } from 'zod';
+import { one, many } from '../db.js';
+import { requireRole, sign } from '../lib/auth.js';
+import { HttpError } from '../lib/util.js';
+
+const r = Router();
+
+const registerSchema = z.object({
+  email: z
+    .string()
+    .email('Geçerli bir e-posta girin')
+    .transform((s) => s.toLowerCase().trim()),
+  password: z.string().min(8, 'Şifre en az 8 karakter olmalı'),
+  name: z.string().min(2, 'Ad en az 2 karakter olmalı').max(120),
+  studioName: z.string().min(2, 'Stüdyo adı en az 2 karakter olmalı').max(120),
+  phone: z.string().max(20).optional(),
+});
+
+export const publicUser = (u) => ({
+  id: u.user_id,
+  email: u.email,
+  name: u.full_name,
+  role: u.role,
+  studioName: u.studio_name,
+  phone: u.phone,
+  planId: u.plan_id,
+});
+
+r.post('/register', async (req, res) => {
+  const b = registerSchema.parse(req.body);
+  if (await one('SELECT 1 FROM users WHERE email = $1', [b.email])) {
+    throw new HttpError(409, 'Bu e-posta ile zaten bir hesap var');
+  }
+  const plan = await one('SELECT plan_id FROM subscription_plans WHERE is_active ORDER BY monthly_price, plan_id LIMIT 1');
+  const u = await one(
+    `INSERT INTO users (email, password_hash, full_name, role, studio_name, phone, plan_id)
+     VALUES ($1, $2, $3, 'photographer', $4, $5, $6) RETURNING *`,
+    [b.email, await bcrypt.hash(b.password, 10), b.name, b.studioName, b.phone || null, plan?.plan_id ?? null],
+  );
+  res.status(201).json({ token: sign({ role: u.role, sub: u.user_id }), user: publicUser(u) });
+});
+
+r.post('/login', async (req, res) => {
+  const b = z.object({ email: z.string().email(), password: z.string() }).parse(req.body);
+  const u = await one('SELECT * FROM users WHERE email = $1', [b.email.toLowerCase().trim()]);
+  if (!u || !(await bcrypt.compare(b.password, u.password_hash))) throw new HttpError(401, 'E-posta veya şifre hatalı');
+  res.json({ token: sign({ role: u.role, sub: u.user_id }), user: publicUser(u) });
+});
+
+r.get('/me', requireRole('photographer', 'admin'), async (req, res) => {
+  const u = await one(
+    `SELECT u.*, p.name AS plan_name, p.storage_quota_gb, p.monthly_price
+       FROM users u LEFT JOIN subscription_plans p ON p.plan_id = u.plan_id WHERE u.user_id = $1`,
+    [req.auth.sub],
+  );
+  if (!u) throw new HttpError(401, 'Hesap bulunamadı');
+  const usage = await one(
+    `SELECT COALESCE(SUM(ph.original_size), 0)::bigint AS bytes
+       FROM photos ph JOIN events e ON e.event_id = ph.event_id WHERE e.photographer_id = $1`,
+    [u.user_id],
+  );
+  res.json({
+    user: publicUser(u),
+    plan: u.plan_id ? { id: u.plan_id, name: u.plan_name, storageQuotaGb: u.storage_quota_gb, monthlyPrice: u.monthly_price } : null,
+    storage: { usedBytes: usage.bytes, quotaBytes: (u.storage_quota_gb || 0) * 1024 ** 3 },
+  });
+});
+
+// Fotoğrafçı aktif planları görür ve plan değiştirebilir (ücretlendirme kapsam dışı)
+r.get('/plans', requireRole('photographer', 'admin'), async (_req, res) => {
+  const rows = await many('SELECT * FROM subscription_plans WHERE is_active ORDER BY monthly_price');
+  res.json({
+    plans: rows.map((p) => ({ id: p.plan_id, name: p.name, storageQuotaGb: p.storage_quota_gb, monthlyPrice: p.monthly_price })),
+  });
+});
+
+r.put('/me/plan', requireRole('photographer'), async (req, res) => {
+  const { planId } = z.object({ planId: z.number().int() }).parse(req.body);
+  const plan = await one('SELECT * FROM subscription_plans WHERE plan_id = $1 AND is_active', [planId]);
+  if (!plan) throw new HttpError(404, 'Plan bulunamadı');
+  const usage = await one(
+    `SELECT COALESCE(SUM(ph.original_size), 0)::bigint AS bytes
+       FROM photos ph JOIN events e ON e.event_id = ph.event_id WHERE e.photographer_id = $1`,
+    [req.auth.sub],
+  );
+  if (usage.bytes > plan.storage_quota_gb * 1024 ** 3) {
+    throw new HttpError(409, 'Kullandığınız alan bu planın kotasından büyük');
+  }
+  await one('UPDATE users SET plan_id = $1 WHERE user_id = $2 RETURNING user_id', [planId, req.auth.sub]);
+  res.json({ ok: true });
+});
+
+export default r;

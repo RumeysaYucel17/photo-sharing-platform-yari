@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.env
+data/
+*.log
+.photoshare-state.json
+__pycache__/
+.venv/
+models/
+.DS_Store
+test-results/
+playwright-report/
+coverage/
+__pycache__/
+.pytest_cache/
+backups/
