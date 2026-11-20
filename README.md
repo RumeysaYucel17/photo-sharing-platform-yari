@@ -19,6 +19,18 @@ Bilgisayarda [Docker Desktop](https://www.docker.com/products/docker-desktop/) k
 - Ödeme bu modda test sayfasıyla yapılır, kart gerekmez.
 - Durdurmak için: `docker compose down`
 
+## Bilgisayara kurmadan çalıştırma (GitHub Codespaces)
+
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/RumeysaYucel17/photo-sharing-platform)
+
+1. Yukarıdaki düğmeye basın ve **Create codespace** deyin.
+2. Sistem kendiliğinden derlenip başlar; ilk seferde 10-15 dakika sürer. Terminalde "Hazır:" satırı çıkınca adresi açın.
+3. Bu adres herkese açıktır; telefondan da açılabilir, hocaya da gönderilebilir. Telefonda kamera çalışır, çünkü bağlantı HTTPS'tir.
+
+- GitHub'ın ücretsiz hesabında ayda 60 saate kadar ücretsizdir (2 çekirdekli makine). Kart tanımlı değilse süre bitince durur, ücret çıkmaz.
+- Codespace 30 dakika kullanılmazsa kendiliğinden uyur. **Code → Codespaces** menüsünden tekrar açılınca sistem yeniden başlar.
+- Kullanılmayan codespace'leri github.com/codespaces sayfasından silin, depolama kotası dolmasın.
+
 ## İçindekiler
 
 - [Özellikler](#özellikler)

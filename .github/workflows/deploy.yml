@@ -19,11 +19,23 @@ env:
   REGISTRY: ghcr.io
 
 jobs:
-  build:
+  # Sunucu bilgileri (DEPLOY_HOST) tanımlı değilse hiçbir şey derlenmez ve yüklenmez;
+  # böylece GitHub'ın ücretsiz paket depolama kotası (500 MB) boşuna dolmaz.
+  check:
     if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     outputs:
       has_server: ${{ steps.check.outputs.has_server }}
+    steps:
+      - id: check
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+        run: echo "has_server=$([ -n "$HOST" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: check
+    if: ${{ needs.check.outputs.has_server == 'true' }}
+    runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
@@ -38,10 +50,6 @@ jobs:
             context: face
             file: face/Dockerfile
     steps:
-      - id: check
-        env:
-          HOST: ${{ secrets.DEPLOY_HOST }}
-        run: echo "has_server=$([ -n "$HOST" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
@@ -65,10 +73,8 @@ jobs:
           cache-from: type=gha,scope=${{ matrix.name }}
           cache-to: type=gha,mode=max,scope=${{ matrix.name }}
 
-  # Sunucu bilgileri (DEPLOY_HOST vb.) tanımlı değilse yalnızca imajlar yayınlanır, bu adım atlanır
   deploy:
     needs: build
-    if: ${{ needs.build.outputs.has_server == 'true' }}
     runs-on: ubuntu-latest
     environment: production
     steps:
