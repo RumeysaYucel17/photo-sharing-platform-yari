@@ -40,7 +40,7 @@ function publicEvent(e, stats = {}) {
     eventDate: e.event_date,
     venue: e.venue,
     status: e.status,
-    nextStatuses: nextStates('event', e.status), // UML durum diyagramından (FR-05)
+    nextStatuses: nextStates('event', e.status), // UML durum diyagramından (FR-02)
     pricePerPhotoTl: e.price_per_photo,
     bundlePriceTl: e.bundle_price,
     guestAccessEnabled: e.status !== 'draft',
@@ -151,7 +151,7 @@ r.patch('/:eventId', async (req, res) => {
   if (b.albumLimit !== undefined) set('album_limit', b.albumLimit);
   if (b.tableCount !== undefined) set('table_count', b.tableCount);
   if (b.status !== undefined) {
-    assertTransition('event', e.status, b.status); // geçersiz geçiş -> 409 (FR-05)
+    assertTransition('event', e.status, b.status); // geçersiz geçiş -> 409 (FR-02)
     set('status', b.status);
   }
   if (!sets.length) return res.json({ event: publicEvent(e, await stats(e.event_id)) });

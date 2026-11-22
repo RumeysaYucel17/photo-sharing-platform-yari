@@ -77,8 +77,32 @@ const architecture = {
       where: 'api/src/app.js, api/src/lib/auth.js',
       why: 'Yetki, hız sınırı ve hata yakalama zincir halinde',
     },
+    {
+      name: 'API sözleşmesi (Contract-first)',
+      where: 'api/src/openapi.yaml, /api/docs',
+      why: 'OpenAPI belgesi ile koddaki uçlar testle eşleştirilir',
+    },
   ],
 };
+
+// Hafta 6: DevOps - konteyner, orkestrasyon, gözlemlenebilirlik, DevSecOps
+const devops = [
+  { topic: 'Konteyner', how: 'Her servis Docker imajı; tek sunucuda docker-compose.yml (8 servis)', where: 'docker-compose.yml' },
+  { topic: 'Orkestrasyon', how: 'Kubernetes: Deployment, StatefulSet, Job, CronJob, Ingress, HPA, PDB, NetworkPolicy', where: 'k8s/' },
+  { topic: 'Ölçekleme', how: 'HPA: API 2-8, worker 1-4, yüz servisi 1-4 pod (CPU’ya göre)', where: 'k8s/api.yaml' },
+  {
+    topic: 'Dağıtım stratejisi',
+    how: 'Rolling update (maxUnavailable 0) + readiness probe; rollout undo ile geri dönüş',
+    where: 'k8s/README.md',
+  },
+  { topic: 'CI/CD', how: 'GitHub Actions: lint, test, kapsam, k8s şema, güvenlik, e2e; GHCR + SSH dağıtım', where: '.github/workflows' },
+  { topic: 'Gözlemlenebilirlik', how: 'Prometheus metrikleri, sağlık uçları, pod açıklamalarıyla otomatik toplama', where: '/api/metrics' },
+  {
+    topic: 'DevSecOps',
+    how: 'npm audit, gitleaks, Trivy, NetworkPolicy, runAsNonRoot, gizli değerler Secret’ta',
+    where: '.github/workflows/ci.yml',
+  },
+];
 
 // Hafta 7: test piramidi ve kalite araç zinciri
 const quality = {
@@ -88,11 +112,14 @@ const quality = {
     { level: 'Sistem / Uçtan uca (E2E)', box: 'Kara kutu', tool: 'Node betiği, Playwright', where: 'api/test/e2e.js, web/e2e' },
     { level: 'Performans (Load)', box: 'Kara kutu, fonksiyonel olmayan', tool: 'k6', where: 'load/k6-guest.js' },
   ],
-  static: ['ESLint', 'Prettier', 'ruff', 'Kod incelemesi (pull request)'],
+  static: ['ESLint', 'Prettier', 'ruff', 'OpenAPI sözleşme testi', 'kubeconform', 'Kod incelemesi (pull request)'],
+  coverage: 'Alan katmanı + fiyat kuralları: satır %100, dal %95 (eşik %90)',
   pipeline: [
     'push / pull request',
     'lint + biçim',
-    'birim + entegrasyon',
+    'birim + kod kapsamı + entegrasyon',
+    'Kubernetes şema doğrulaması',
+    'güvenlik taraması (npm audit, gitleaks, Trivy)',
     'derleme',
     'docker compose ile uçtan uca',
     'imaj -> GHCR',
@@ -104,19 +131,22 @@ r.get('/engineering', (_req, res) => {
   res.json({
     project: 'Photo Sharing Platform',
     process: {
-      model: 'Artımlı (incremental) geliştirme + Agile Scrum uygulamaları; dönem raporları için aşama kapıları',
+      model: 'Agile Scrum (2 haftalık sprintler); dönem raporları sprint 0’da aşama kapısı olarak',
       increments: [
-        'Artım 1: Gereksinimler, veri modeli, kimlik doğrulama',
-        'Artım 2: Etkinlik, yükleme, worker, yüz servisi',
-        'Artım 3: Misafir akışı, rıza, selfie araması, tekrar çekim',
-        'Artım 4: Ödeme, indirme, çift galerisi, albüm',
-        'Artım 5: Yönetici paneli, CI/CD, yük testi, canlıya alma',
+        'Sprint 0 (1-2. hafta): raporlar ve proje kurulumu',
+        'Sprint 1 (3-4): hesaplar, etkinlikler, veritabanı, CI',
+        'Sprint 2 (5-6): önce-önizleme yükleme, worker, filigran',
+        'Sprint 3 (7-8): çift galerisi, albüm, zip',
+        'Sprint 4 (9-10): misafir erişimi, QR, rıza, selfie araması',
+        'Sprint 5 (11-12): satış, canlı bildirim, canlı yükleyici',
+        'Sprint 6 (13-14): test, Kubernetes/dağıtım, kabul testi',
       ],
     },
     requirements: { summary: summary(), items: requirements },
     stateMachines: machines,
     domainEvents,
     architecture,
+    devops,
     quality,
     runtime: { storage: config.storage.driver, payments: config.payments.provider, node: process.version },
   });

@@ -368,7 +368,7 @@ function SettingsTab({ ev, onSaved }) {
           </div>
           <label className="field">
             <span>Durum</span>
-            {/* Yalnızca UML durum diyagramında izin verilen geçişler listelenir (FR-05) */}
+            {/* Yalnızca UML durum diyagramında izin verilen geçişler listelenir (FR-02) */}
             <select value={ev.status} onChange={(e) => toggle('status', e.target.value).catch((err) => alert(err.message))}>
               {Object.entries(STATUS_LABELS)
                 .filter(([k]) => k === ev.status || !ev.nextStatuses || ev.nextStatuses.includes(k))

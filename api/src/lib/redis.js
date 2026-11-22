@@ -1,6 +1,7 @@
 import IORedis from 'ioredis';
 import { Queue } from 'bullmq';
 import { config } from '../config.js';
+import { domainEventsTotal } from './metrics.js';
 
 export const connection = new IORedis(config.redisUrl, { maxRetriesPerRequest: null });
 
@@ -18,6 +19,7 @@ export const JOB_OPTS = {
 // ------------------------------------------------------------------ canlı bildirimler
 // API ve worker aynı Redis kanalına yayın yapar; API bunları SSE ile tarayıcılara iletir.
 export async function publish(eventId, message) {
+  domainEventsTotal.inc({ type: message.type });
   await connection.publish(`event:${eventId}`, JSON.stringify({ ...message, at: new Date().toISOString() }));
 }
 

@@ -1,0 +1,2187 @@
+# Photo Sharing Platform - OpenAPI 3 tanımı (Hafta 5: API tasarımı / sözleşme)
+openapi: 3.0.3
+info:
+  title: Photo Sharing Platform API
+  version: 1.0.0
+  description: Etkinliklerde canlı fotoğraf satış ve teslim platformunun REST API tanımı. Her işlemdeki x-requirements alanı, Final Project Report
+    içindeki gereksinim kimliklerini gösterir. Bu belge api/test/unit/openapi.test.js ile koddaki route listesiyle karşılaştırılır (sözleşme testi).
+servers:
+- url: /
+  description: Aynı alan adı
+tags:
+- name: Sistem
+- name: Kimlik
+- name: Etkinlik
+- name: Yükleme
+- name: Dosya
+- name: Misafir
+- name: Çift
+- name: Ödeme
+- name: Yönetici
+paths:
+  /api/health:
+    get:
+      tags:
+      - Sistem
+      summary: Basit sağlık kontrolü (Docker/Kubernetes probe)
+      operationId: get_api_health
+      x-requirements: EXT-01
+      security: []
+      responses:
+        '200':
+          description: Başarılı
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+  /api/metrics:
+    get:
+      tags:
+      - Sistem
+      summary: Prometheus metrikleri (text/plain)
+      operationId: get_api_metrics
+      x-requirements: EXT-01
+      security: []
+      responses:
+        '200':
+          description: Başarılı
+  /api/openapi.json:
+    get:
+      tags:
+      - Sistem
+      summary: Bu API tanımı (JSON)
+      operationId: get_api_openapi_json
+      x-requirements: NFR-14
+      security: []
+      responses:
+        '200':
+          description: Başarılı
+  /api/docs:
+    get:
+      tags:
+      - Sistem
+      summary: Swagger UI belge sayfası
+      operationId: get_api_docs
+      x-requirements: NFR-14
+      security: []
+      responses:
+        '200':
+          description: Başarılı
+  /api/meta/engineering:
+    get:
+      tags:
+      - Sistem
+      summary: Gereksinimler, durum makineleri, olaylar, mimari
+      operationId: get_api_meta_engineering
+      x-requirements: NFR-14
+      security: []
+      responses:
+        '200':
+          description: Başarılı
+  /api/meta/health:
+    get:
+      tags:
+      - Sistem
+      summary: Bileşen bazında sağlık ve gecikme
+      operationId: get_api_meta_health
+      x-requirements: EXT-01
+      security: []
+      responses:
+        '200':
+          description: Başarılı
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ComponentHealth'
+  /api/auth/register:
+    post:
+      tags:
+      - Kimlik
+      summary: Fotoğrafçı kaydı
+      operationId: post_api_auth_register
+      x-requirements: FR-01
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterInput'
+      responses:
+        '201':
+          description: Başarılı
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResult'
+        '400':
+          description: Geçersiz istek (Zod doğrulama)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Çakışma (ör. geçersiz durum geçişi, kilitli albüm)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/auth/login:
+    post:
+      tags:
+      - Kimlik
+      summary: Giriş (15 dakikada 10 hatalı deneme sınırı)
+      operationId: post_api_auth_login
+      x-requirements: FR-01, NFR-09
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginInput'
+      responses:
+        '200':
+          description: Başarılı
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResult'
+        '400':
+          description: Geçersiz istek (Zod doğrulama)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Oturum gerekli / hatalı kimlik
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Hız sınırı aşıldı
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/auth/me:
+    get:
+      tags:
+      - Kimlik
+      summary: Oturumdaki kullanıcı, plan ve depolama kullanımı
+      operationId: get_api_auth_me
+      x-requirements: FR-01
+      security: &id001
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Başarılı
+        '401':
+          description: Oturum gerekli / hatalı kimlik
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/auth/plans:
+    get:
+      tags:
+      - Kimlik
+      summary: Aktif abonelik planları
+      operationId: get_api_auth_plans
+      x-requirements: FR-10
+      security: *id001
+      responses:
+        '200':
+          description: Başarılı
+        '401':
+          description: Oturum gerekli / hatalı kimlik
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/auth/me/plan:
+    put:
+      tags:
+      - Kimlik
+      summary: Plan değiştir
+      operationId: put_api_auth_me_plan
+      x-requirements: FR-10
+      security: *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlanChange'
+      responses:
+        '200':
+          description: Başarılı
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ok'
+        '401':
+          description: Oturum gerekli / hatalı kimlik
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Bulunamadı
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Çakışma (ör. geçersiz durum geçişi, kilitli albüm)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/events:
+    get:
+      tags:
+      - Etkinlik
+      summary: Fotoğrafçının etkinlikleri
+      operationId: get_api_events
+      x-requirements: FR-02
+      security: *id001
+      responses:
+        '200':
+          description: Başarılı
+        '401':
+          description: Oturum gerekli / hatalı kimlik
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    post:
+      tags:
+      - Etkinlik
+      summary: Etkinlik oluştur
+      operationId: post_api_events
+      x-requirements: FR-02
+      security: *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventInput'
+      responses:
+        '201':
+          description: Başarılı
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventResult'
+        '400':
+          description: Geçersiz istek (Zod doğrulama)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Oturum gerekli / hatalı kimlik
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/events/{eventId}:
+    get:
+      tags:
+      - Etkinlik
+      summary: Etkinlik ayrıntısı ve istatistikler
+      operationId: get_api_events_eventId
+      x-requirements: FR-02
+      parameters:
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+      security: *id001
+      responses:
+        '200':
+          description: Başarılı
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventResult'
+        '401':
+          description: Oturum gerekli / hatalı kimlik
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Bulunamadı
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    patch:
+      tags:
+      - Etkinlik
+      summary: Etkinliği güncelle; durum geçişi durum diyagramına uymazsa 409
+      operationId: patch_api_events_eventId
+      x-requirements: FR-02
+      parameters:
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+      security: *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventInput'
+      responses:
+        '200':
+          description: Başarılı
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventResult'
+        '400':
+          description: Geçersiz istek (Zod doğrulama)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Oturum gerekli / hatalı kimlik
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Bulunamadı
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Çakışma (ör. geçersiz durum geçişi, kilitli albüm)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    delete:
+      tags:
+      - Etkinlik
+      summary: Etkinliği ve tüm dosyalarını sil (KVKK)
+      operationId: delete_api_events_eventId
+      x-requirements: FR-02, NFR-10
+      parameters:
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+      security: *id001
+      responses:
+        '200':
+          description: Başarılı
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ok'
+        '401':
+          description: Oturum gerekli / hatalı kimlik
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Bulunamadı
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/events/{eventId}/rotate-upload-token:
+    post:
+      tags:
+      - Etkinlik
+      summary: Canlı yükleyici anahtarını yenile
+      operationId: post_api_events_eventId_rotate_upload_token
+      x-requirements: FR-05
+      parameters:
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+      security: *id001
+      responses:
+        '200':
+          description: Başarılı
+        '401':
+          description: Oturum gerekli / hatalı kimlik
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Bulunamadı
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/events/{eventId}/photos:
+    get:
+      tags:
+      - Etkinlik
+      summary: Fotoğraflar ve işlem durumları
+      operationId: get_api_events_eventId_photos
+      x-requirements: FR-03
+      parameters:
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+      security: *id001
+      responses:
+        '200':
+          description: Başarılı
+        '401':
+          description: Oturum gerekli / hatalı kimlik
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Bulunamadı
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/events/{eventId}/photos/{photoId}:
+    delete:
+      tags:
+      - Etkinlik
+      summary: Fotoğraf sil
+      operationId: delete_api_events_eventId_photos_photoId
+      x-requirements: FR-02
+      parameters:
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: photoId
+        in: path
+        required: true
+        schema:
+          type: string
+      security: *id001
+      responses:
+        '200':
+          description: Başarılı
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ok'
+        '401':
+          description: Oturum gerekli / hatalı kimlik
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Bulunamadı
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/events/{eventId}/retakes:
+    get:
+      tags:
+      - Etkinlik
+      summary: Tekrar çekim istekleri
+      operationId: get_api_events_eventId_retakes
+      x-requirements: FR-07
+      parameters:
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+      security: *id001
+      responses:
+        '200':
+          description: Başarılı
+        '401':
+          description: Oturum gerekli / hatalı kimlik
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Bulunamadı
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/events/{eventId}/retakes/{id}:
+    patch:
+      tags:
+      - Etkinlik
+      summary: İsteği çekildi / açık işaretle
+      operationId: patch_api_events_eventId_retakes_id
+      x-requirements: FR-07
+      parameters:
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security: *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RetakeStatus'
+      responses:
+        '200':
+          description: Başarılı
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ok'
+        '400':
+          description: Geçersiz istek (Zod doğrulama)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Oturum gerekli / hatalı kimlik
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Bulunamadı
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/events/{eventId}/orders:
+    get:
+      tags:
+      - Etkinlik
+      summary: Siparişler ve net kazanç
+      operationId: get_api_events_eventId_orders
+      x-requirements: FR-08
+      parameters:
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+      security: *id001
+      responses:
+        '200':
+          description: Başarılı
+        '401':
+          description: Oturum gerekli / hatalı kimlik
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Bulunamadı
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/events/{eventId}/album:
+    get:
+      tags:
+      - Etkinlik
+      summary: Çiftin albüm seçimi
+      operationId: get_api_events_eventId_album
+      x-requirements: FR-09
+      parameters:
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+      security: *id001
+      responses:
+        '200':
+          description: Başarılı
+        '401':
+          description: Oturum gerekli / hatalı kimlik
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Bulunamadı
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/events/{eventId}/album.csv:
+    get:
+      tags:
+      - Etkinlik
+      summary: Albüm seçimi CSV
+      operationId: get_api_events_eventId_album_csv
+      x-requirements: FR-09
+      parameters:
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+      security: *id001
+      responses:
+        '200':
+          description: Başarılı
+        '401':
+          description: Oturum gerekli / hatalı kimlik
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Bulunamadı
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/events/{eventId}/album/unlock:
+    post:
+      tags:
+      - Etkinlik
+      summary: Onaylı albüm kilidini aç
+      operationId: post_api_events_eventId_album_unlock
+      x-requirements: FR-14
+      parameters:
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+      security: *id001
+      responses:
+        '200':
+          description: Başarılı
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ok'
+        '401':
+          description: Oturum gerekli / hatalı kimlik
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Bulunamadı
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/events/{eventId}/live:
+    get:
+      tags:
+      - Etkinlik
+      summary: Canlı bildirimler (Server-Sent Events, ?token=)
+      operationId: get_api_events_eventId_live
+      x-requirements: FR-07
+      parameters:
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+      security: []
+      responses:
+        '200':
+          description: Başarılı
+        '401':
+          description: Oturum gerekli / hatalı kimlik
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Bulunamadı
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/upload/photos:
+    post:
+      tags:
+      - Yükleme
+      summary: Fotoğraf kayıtları ve imzalı PUT adresleri (kota kontrolü)
+      operationId: post_api_upload_photos
+      x-requirements: FR-03
+      security: &id002
+      - bearerAuth: []
+      - uploadToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UploadInput'
+      responses:
+        '201':
+          description: Başarılı
+        '400':
+          description: Geçersiz istek (Zod doğrulama)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Oturum gerekli / hatalı kimlik
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '402':
+          description: Depolama kotası doldu
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Bulunamadı
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/upload/photos/{photoId}/urls:
+    post:
+      tags:
+      - Yükleme
+      summary: Süresi dolan imzalı adresleri yenile
+      operationId: post_api_upload_photos_photoId_urls
+      x-requirements: FR-05
+      parameters:
+      - name: photoId
+        in: path
+        required: true
+        schema:
+          type: string
+      security: *id002
+      responses:
+        '200':
+          description: Başarılı
+        '401':
+          description: Oturum gerekli / hatalı kimlik
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Bulunamadı
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/upload/photos/{photoId}/complete:
+    post:
+      tags:
+      - Yükleme
+      summary: Önizleme / orijinal yüklendi bildirimi; işleme kuyruğa girer
+      operationId: post_api_upload_photos_photoId_complete
+      x-requirements: FR-03, FR-04
+      parameters:
+      - name: photoId
+        in: path
+        required: true
+        schema:
+          type: string
+      security: *id002
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UploadComplete'
+      responses:
+        '200':
+          description: Başarılı
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ok'
+        '400':
+          description: Geçersiz istek (Zod doğrulama)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Oturum gerekli / hatalı kimlik
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Bulunamadı
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Çakışma (ör. geçersiz durum geçişi, kilitli albüm)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/files/{key}:
+    put:
+      tags:
+      - Dosya
+      summary: Yerel depolamaya imzalı yükleme (yalnız geliştirme)
+      operationId: put_api_files_key
+      x-requirements: NFR-08
+      parameters:
+      - name: key
+        in: path
+        required: true
+        schema:
+          type: string
+      security: []
+      responses:
+        '200':
+          description: Başarılı
+        '403':
+          description: Yetki yok
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    get:
+      tags:
+      - Dosya
+      summary: Yerel depolamadan imzalı okuma (yalnız geliştirme)
+      operationId: get_api_files_key
+      x-requirements: NFR-08
+      parameters:
+      - name: key
+        in: path
+        required: true
+        schema:
+          type: string
+      security: []
+      responses:
+        '200':
+          description: Başarılı
+        '403':
+          description: Yetki yok
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Bulunamadı
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/g/{slug}:
+    get:
+      tags:
+      - Misafir
+      summary: Etkinlik sayfası bilgisi
+      operationId: get_api_g_slug
+      x-requirements: FR-16
+      parameters:
+      - name: slug
+        in: path
+        required: true
+        schema:
+          type: string
+      security: []
+      responses:
+        '200':
+          description: Başarılı
+        '404':
+          description: Bulunamadı
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/g/{slug}/selfie:
+    post:
+      tags:
+      - Misafir
+      summary: Açık rıza + selfie ile fotoğraf arama (multipart)
+      operationId: post_api_g_slug_selfie
+      x-requirements: FR-17, FR-22, NFR-09
+      parameters:
+      - name: slug
+        in: path
+        required: true
+        schema:
+          type: string
+      security: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SelfieInput'
+      responses:
+        '201':
+          description: Başarılı
+        '400':
+          description: Geçersiz istek (Zod doğrulama)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Yetki yok
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Bulunamadı
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Fotoğrafta yüz bulunamadı
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Hız sınırı aşıldı
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/g/{slug}/me:
+    get:
+      tags:
+      - Misafir
+      summary: Kayıtlı yüz vektörüyle yeniden arama
+      operationId: get_api_g_slug_me
+      x-requirements: FR-17
+      parameters:
+      - name: slug
+        in: path
+        required: true
+        schema:
+          type: string
+      security: &id003
+      - guestToken: []
+      responses:
+        '200':
+          description: Başarılı
+        '401':
+          description: Oturum gerekli / hatalı kimlik
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Bulunamadı
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    patch:
+      tags:
+      - Misafir
+      summary: Masa numarasını güncelle
+      operationId: patch_api_g_slug_me
+      x-requirements: FR-19
+      parameters:
+      - name: slug
+        in: path
+        required: true
+        schema:
+          type: string
+      security: *id003
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TableNo'
+      responses:
+        '200':
+          description: Başarılı
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ok'
+        '400':
+          description: Geçersiz istek (Zod doğrulama)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Oturum gerekli / hatalı kimlik
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    delete:
+      tags:
+      - Misafir
+      summary: Yüz verimi sil (KVKK)
+      operationId: delete_api_g_slug_me
+      x-requirements: FR-23
+      parameters:
+      - name: slug
+        in: path
+        required: true
+        schema:
+          type: string
+      security: *id003
+      responses:
+        '200':
+          description: Başarılı
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ok'
+        '401':
+          description: Oturum gerekli / hatalı kimlik
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Bulunamadı
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/g/{slug}/retake:
+    post:
+      tags:
+      - Misafir
+      summary: Tekrar çekim isteği
+      operationId: post_api_g_slug_retake
+      x-requirements: FR-19
+      parameters:
+      - name: slug
+        in: path
+        required: true
+        schema:
+          type: string
+      security: *id003
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RetakeInput'
+      responses:
+        '201':
+          description: Başarılı
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ok'
+        '400':
+          description: Geçersiz istek (Zod doğrulama)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Oturum gerekli / hatalı kimlik
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Bulunamadı
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/g/{slug}/checkout:
+    post:
+      tags:
+      - Misafir
+      summary: Sepet / paket satın alma başlat
+      operationId: post_api_g_slug_checkout
+      x-requirements: FR-20
+      parameters:
+      - name: slug
+        in: path
+        required: true
+        schema:
+          type: string
+      security: *id003
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CheckoutInput'
+      responses:
+        '201':
+          description: Başarılı
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CheckoutResult'
+        '400':
+          description: Geçersiz istek (Zod doğrulama)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Oturum gerekli / hatalı kimlik
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Bulunamadı
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/g/{slug}/orders/{orderId}:
+    get:
+      tags:
+      - Misafir
+      summary: Sipariş durumu ve indirme bağlantıları (?key=)
+      operationId: get_api_g_slug_orders_orderId
+      x-requirements: FR-21
+      parameters:
+      - name: slug
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: orderId
+        in: path
+        required: true
+        schema:
+          type: string
+      security: []
+      responses:
+        '200':
+          description: Başarılı
+        '404':
+          description: Bulunamadı
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/c/{slug}:
+    get:
+      tags:
+      - Çift
+      summary: Galeri bilgisi
+      operationId: get_api_c_slug
+      x-requirements: FR-11
+      parameters:
+      - name: slug
+        in: path
+        required: true
+        schema:
+          type: string
+      security: []
+      responses:
+        '200':
+          description: Başarılı
+        '404':
+          description: Bulunamadı
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/c/{slug}/login:
+    post:
+      tags:
+      - Çift
+      summary: Galeri şifresiyle giriş (15 dakikada 15 deneme)
+      operationId: post_api_c_slug_login
+      x-requirements: FR-11, NFR-09
+      parameters:
+      - name: slug
+        in: path
+        required: true
+        schema:
+          type: string
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordInput'
+      responses:
+        '200':
+          description: Başarılı
+        '400':
+          description: Geçersiz istek (Zod doğrulama)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Oturum gerekli / hatalı kimlik
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Hız sınırı aşıldı
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/c/{slug}/photos:
+    get:
+      tags:
+      - Çift
+      summary: Filigransız tüm fotoğraflar ve albüm durumu
+      operationId: get_api_c_slug_photos
+      x-requirements: FR-12
+      parameters:
+      - name: slug
+        in: path
+        required: true
+        schema:
+          type: string
+      security: *id001
+      responses:
+        '200':
+          description: Başarılı
+        '401':
+          description: Oturum gerekli / hatalı kimlik
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Yetki yok
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/c/{slug}/album/{photoId}:
+    put:
+      tags:
+      - Çift
+      summary: Albüme ekle (sınır kontrolü)
+      operationId: put_api_c_slug_album_photoId
+      x-requirements: FR-13
+      parameters:
+      - name: slug
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: photoId
+        in: path
+        required: true
+        schema:
+          type: string
+      security: *id001
+      responses:
+        '200':
+          description: Başarılı
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ok'
+        '401':
+          description: Oturum gerekli / hatalı kimlik
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Bulunamadı
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Çakışma (ör. geçersiz durum geçişi, kilitli albüm)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    delete:
+      tags:
+      - Çift
+      summary: Albümden çıkar
+      operationId: delete_api_c_slug_album_photoId
+      x-requirements: FR-13
+      parameters:
+      - name: slug
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: photoId
+        in: path
+        required: true
+        schema:
+          type: string
+      security: *id001
+      responses:
+        '200':
+          description: Başarılı
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ok'
+        '401':
+          description: Oturum gerekli / hatalı kimlik
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Çakışma (ör. geçersiz durum geçişi, kilitli albüm)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/c/{slug}/album/confirm:
+    post:
+      tags:
+      - Çift
+      summary: Seçimi onayla ve kilitle
+      operationId: post_api_c_slug_album_confirm
+      x-requirements: FR-14
+      parameters:
+      - name: slug
+        in: path
+        required: true
+        schema:
+          type: string
+      security: *id001
+      responses:
+        '200':
+          description: Başarılı
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ok'
+        '400':
+          description: Geçersiz istek (Zod doğrulama)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Oturum gerekli / hatalı kimlik
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/c/{slug}/downloads:
+    post:
+      tags:
+      - Çift
+      summary: Zip hazırlama işi başlat (202)
+      operationId: post_api_c_slug_downloads
+      x-requirements: FR-15
+      parameters:
+      - name: slug
+        in: path
+        required: true
+        schema:
+          type: string
+      security: *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DownloadInput'
+      responses:
+        '202':
+          description: Başarılı
+        '400':
+          description: Geçersiz istek (Zod doğrulama)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Oturum gerekli / hatalı kimlik
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/c/{slug}/downloads/{id}:
+    get:
+      tags:
+      - Çift
+      summary: Zip durumu ve bağlantısı
+      operationId: get_api_c_slug_downloads_id
+      x-requirements: FR-15
+      parameters:
+      - name: slug
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security: *id001
+      responses:
+        '200':
+          description: Başarılı
+        '401':
+          description: Oturum gerekli / hatalı kimlik
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Bulunamadı
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/c/{slug}/photos/{photoId}/download:
+    get:
+      tags:
+      - Çift
+      summary: Tek fotoğraf indirme bağlantısı
+      operationId: get_api_c_slug_photos_photoId_download
+      x-requirements: FR-12
+      parameters:
+      - name: slug
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: photoId
+        in: path
+        required: true
+        schema:
+          type: string
+      security: *id001
+      responses:
+        '200':
+          description: Başarılı
+        '401':
+          description: Oturum gerekli / hatalı kimlik
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Bulunamadı
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/payments/iyzico/callback:
+    post:
+      tags:
+      - Ödeme
+      summary: 'iyzico dönüşü: sonuç tekrar sorgulanır, imza ve tutar doğrulanır (303)'
+      operationId: post_api_payments_iyzico_callback
+      x-requirements: FR-20
+      security: []
+      responses:
+        '303':
+          description: Başarılı
+        '400':
+          description: Geçersiz istek (Zod doğrulama)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Bulunamadı
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/payments/mock/pay/{orderId}:
+    get:
+      tags:
+      - Ödeme
+      summary: Test ödeme sayfası (yalnız mock modu)
+      operationId: get_api_payments_mock_pay_orderId
+      x-requirements: FR-20
+      parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema:
+          type: string
+      security: []
+      responses:
+        '200':
+          description: Başarılı
+        '404':
+          description: Bulunamadı
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/payments/mock/callback:
+    post:
+      tags:
+      - Ödeme
+      summary: Test ödeme sonucu (yalnız mock modu)
+      operationId: post_api_payments_mock_callback
+      x-requirements: FR-20
+      security: []
+      responses:
+        '303':
+          description: Başarılı
+        '404':
+          description: Bulunamadı
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/admin/stats:
+    get:
+      tags:
+      - Yönetici
+      summary: Platform istatistikleri
+      operationId: get_api_admin_stats
+      x-requirements: FR-10
+      security: *id001
+      responses:
+        '200':
+          description: Başarılı
+        '401':
+          description: Oturum gerekli / hatalı kimlik
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/admin/users:
+    get:
+      tags:
+      - Yönetici
+      summary: Kullanıcılar
+      operationId: get_api_admin_users
+      x-requirements: FR-10
+      security: *id001
+      responses:
+        '200':
+          description: Başarılı
+        '401':
+          description: Oturum gerekli / hatalı kimlik
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/admin/users/{id}:
+    patch:
+      tags:
+      - Yönetici
+      summary: Rol / plan / şifre değiştir
+      operationId: patch_api_admin_users_id
+      x-requirements: FR-10
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security: *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserPatch'
+      responses:
+        '200':
+          description: Başarılı
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ok'
+        '400':
+          description: Geçersiz istek (Zod doğrulama)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Oturum gerekli / hatalı kimlik
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Bulunamadı
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    delete:
+      tags:
+      - Yönetici
+      summary: Kullanıcıyı ve dosyalarını sil
+      operationId: delete_api_admin_users_id
+      x-requirements: FR-10
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security: *id001
+      responses:
+        '200':
+          description: Başarılı
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ok'
+        '400':
+          description: Geçersiz istek (Zod doğrulama)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Oturum gerekli / hatalı kimlik
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Bulunamadı
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/admin/plans:
+    get:
+      tags:
+      - Yönetici
+      summary: Planlar
+      operationId: get_api_admin_plans
+      x-requirements: FR-10
+      security: *id001
+      responses:
+        '200':
+          description: Başarılı
+        '401':
+          description: Oturum gerekli / hatalı kimlik
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    post:
+      tags:
+      - Yönetici
+      summary: Plan oluştur
+      operationId: post_api_admin_plans
+      x-requirements: FR-10
+      security: *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlanInput'
+      responses:
+        '201':
+          description: Başarılı
+        '400':
+          description: Geçersiz istek (Zod doğrulama)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Oturum gerekli / hatalı kimlik
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Çakışma (ör. geçersiz durum geçişi, kilitli albüm)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/admin/plans/{id}:
+    put:
+      tags:
+      - Yönetici
+      summary: Plan güncelle
+      operationId: put_api_admin_plans_id
+      x-requirements: FR-10
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security: *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlanInput'
+      responses:
+        '200':
+          description: Başarılı
+        '400':
+          description: Geçersiz istek (Zod doğrulama)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Oturum gerekli / hatalı kimlik
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Bulunamadı
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    delete:
+      tags:
+      - Yönetici
+      summary: Plan sil (kullanımdaysa 409)
+      operationId: delete_api_admin_plans_id
+      x-requirements: FR-10
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security: *id001
+      responses:
+        '200':
+          description: Başarılı
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ok'
+        '401':
+          description: Oturum gerekli / hatalı kimlik
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Çakışma (ör. geçersiz durum geçişi, kilitli albüm)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Fotoğrafçı, yönetici veya çift JWT
+    guestToken:
+      type: apiKey
+      in: header
+      name: X-Guest-Token
+    uploadToken:
+      type: apiKey
+      in: header
+      name: X-Upload-Token
+      description: Canlı yükleyici anahtarı
+  schemas:
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+        issues:
+          type: array
+          items:
+            type: object
+      required:
+      - error
+    Ok:
+      type: object
+      properties:
+        ok:
+          type: boolean
+    Health:
+      type: object
+      properties:
+        ok:
+          type: boolean
+        storage:
+          type: string
+          enum:
+          - local
+          - s3
+        payments:
+          type: string
+          enum:
+          - mock
+          - iyzico
+    ComponentHealth:
+      type: object
+      properties:
+        ok:
+          type: boolean
+        at:
+          type: string
+          format: date-time
+        checks:
+          type: array
+          items:
+            type: object
+            properties:
+              name:
+                type: string
+              ok:
+                type: boolean
+              ms:
+                type: integer
+              error:
+                type: string
+    RegisterInput:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 8
+        name:
+          type: string
+          minLength: 2
+          maxLength: 120
+        studioName:
+          type: string
+          minLength: 2
+          maxLength: 120
+        phone:
+          type: string
+          maxLength: 20
+      required:
+      - email
+      - password
+      - name
+      - studioName
+    LoginInput:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+      required:
+      - email
+      - password
+    AuthResult:
+      type: object
+      properties:
+        token:
+          type: string
+          description: JWT
+        user:
+          type: object
+          properties:
+            id:
+              type: string
+              format: uuid
+            email:
+              type: string
+            name:
+              type: string
+            role:
+              type: string
+              enum:
+              - photographer
+              - admin
+            studioName:
+              type: string
+            planId:
+              type: integer
+    PlanChange:
+      type: object
+      properties:
+        planId:
+          type: integer
+      required:
+      - planId
+    EventStatus:
+      type: string
+      enum:
+      - draft
+      - live
+      - delivered
+      - archived
+      description: 'Geçişler: draft<->live, live<->delivered, delivered<->archived'
+    EventInput:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 2
+          maxLength: 120
+        eventDate:
+          type: string
+          format: date
+        venue:
+          type: string
+          maxLength: 200
+        pricePerPhotoTl:
+          type: number
+          minimum: 0
+        bundlePriceTl:
+          type: number
+          minimum: 0
+        couplePassword:
+          type: string
+          minLength: 4
+          maxLength: 64
+        albumLimit:
+          type: integer
+          minimum: 1
+          maximum: 2000
+        tableCount:
+          type: integer
+          minimum: 1
+          maximum: 300
+        status:
+          $ref: '#/components/schemas/EventStatus'
+      required:
+      - title
+    EventResult:
+      type: object
+      properties:
+        event:
+          type: object
+          properties:
+            id:
+              type: string
+              format: uuid
+            title:
+              type: string
+            slug:
+              type: string
+            status:
+              $ref: '#/components/schemas/EventStatus'
+            nextStatuses:
+              type: array
+              items:
+                $ref: '#/components/schemas/EventStatus'
+            guestUrl:
+              type: string
+            coupleUrl:
+              type: string
+            uploadToken:
+              type: string
+    RetakeStatus:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+          - open
+          - done
+      required:
+      - status
+    UploadInput:
+      type: object
+      properties:
+        eventId:
+          type: string
+          format: uuid
+        files:
+          type: array
+          minItems: 1
+          maxItems: 200
+          items:
+            type: object
+            properties:
+              filename:
+                type: string
+              contentType:
+                type: string
+              size:
+                type: integer
+            required:
+            - filename
+      required:
+      - files
+    UploadComplete:
+      type: object
+      properties:
+        part:
+          type: string
+          enum:
+          - preview
+          - original
+      required:
+      - part
+    SelfieInput:
+      type: object
+      properties:
+        selfie:
+          type: string
+          format: binary
+        consent:
+          type: string
+          enum:
+          - 'true'
+        tableNo:
+          type: string
+          maxLength: 10
+      required:
+      - selfie
+      - consent
+    TableNo:
+      type: object
+      properties:
+        tableNo:
+          type: string
+          maxLength: 10
+          nullable: true
+    RetakeInput:
+      type: object
+      properties:
+        photoId:
+          type: string
+          format: uuid
+        tableNo:
+          type: string
+          maxLength: 10
+        note:
+          type: string
+          maxLength: 200
+    CheckoutInput:
+      type: object
+      properties:
+        photoIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 500
+        bundle:
+          type: boolean
+        buyer:
+          type: object
+          properties:
+            name:
+              type: string
+            surname:
+              type: string
+            email:
+              type: string
+              format: email
+            phone:
+              type: string
+          required:
+          - name
+          - surname
+          - email
+          - phone
+      required:
+      - buyer
+    CheckoutResult:
+      type: object
+      properties:
+        orderId:
+          type: string
+          format: uuid
+        accessKey:
+          type: string
+        paymentPageUrl:
+          type: string
+        provider:
+          type: string
+          enum:
+          - mock
+          - iyzico
+    PasswordInput:
+      type: object
+      properties:
+        password:
+          type: string
+      required:
+      - password
+    DownloadInput:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum:
+          - all
+          - album
+      required:
+      - kind
+    UserPatch:
+      type: object
+      properties:
+        role:
+          type: string
+          enum:
+          - photographer
+          - admin
+        planId:
+          type: integer
+          nullable: true
+        password:
+          type: string
+          minLength: 8
+    PlanInput:
+      type: object
+      properties:
+        name:
+          type: string
+        storageQuotaGb:
+          type: integer
+          minimum: 1
+        monthlyPrice:
+          type: number
+          minimum: 0
+        isActive:
+          type: boolean
+      required:
+      - name
+      - storageQuotaGb
+      - monthlyPrice

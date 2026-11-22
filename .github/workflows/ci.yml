@@ -50,6 +50,13 @@ jobs:
       - run: npm run format:check
       - run: npm run migrate
       - run: npm test
+      # Kod kapsamı (coverage): alan katmanı ve fiyat kuralları için en az %90 satır kapsamı
+      - run: npm run test:coverage
+      - uses: actions/upload-artifact@v4
+        with:
+          name: api-coverage
+          path: api/coverage
+          retention-days: 7
 
   web:
     name: Web (lint + birim + derleme)
@@ -97,10 +104,53 @@ jobs:
       # Model indirilemezse model testleri otomatik atlanır; HTTP sözleşme testleri yine çalışır
       - run: pytest -q
 
+  k8s:
+    name: Kubernetes tanımları (kubeconform)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: kubeconform kur
+        run: |
+          curl -sSL https://github.com/yannh/kubeconform/releases/download/v0.6.7/kubeconform-linux-amd64.tar.gz | tar xz
+          sudo mv kubeconform /usr/local/bin/
+      - name: Şema doğrulaması
+        run: |
+          kubectl kustomize k8s/ > /tmp/all.yaml
+          kubeconform -strict -summary -kubernetes-version 1.30.0 /tmp/all.yaml k8s/secret.example.yaml
+
+  security:
+    name: Güvenlik (DevSecOps)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # Bağımlılıklardaki bilinen açıklar (yazılım tedarik zinciri)
+      - name: npm audit (API)
+        working-directory: api
+        run: npm audit --omit=dev --audit-level=critical
+      - name: npm audit (web)
+        working-directory: web
+        run: npm audit --omit=dev --audit-level=critical
+      # Depoya yanlışlıkla eklenmiş anahtar / şifre taraması
+      - name: Gizli bilgi taraması (gitleaks)
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # Dosya sistemi, Dockerfile ve Kubernetes yapılandırma hataları (rapor olarak)
+      - name: Trivy taraması
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: fs
+          scanners: vuln,misconfig,secret
+          severity: CRITICAL,HIGH
+          exit-code: '0'
+
   e2e:
     name: Uçtan uca (docker compose + Playwright)
     runs-on: ubuntu-latest
-    needs: [api, web, face]
+    needs: [api, web, face, k8s]
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4

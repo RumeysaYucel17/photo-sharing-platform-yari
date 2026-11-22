@@ -125,7 +125,7 @@ function Requirements({ req }) {
                 </td>
                 <td>
                   {r.title}
-                  {r.actor && <div className="small muted">Aktör: {r.actor}</div>}
+                  {(r.actor || r.category) && <div className="small muted">{r.actor ? `Aktör: ${r.actor}` : r.category}</div>}
                 </td>
                 <td>
                   <span className={`badge ${r.priority === 'Must' ? 'dark' : ''}`}>{r.priority}</span>
@@ -314,41 +314,66 @@ function Events({ list }) {
   );
 }
 
-function Quality({ q }) {
+function Quality({ q, devops }) {
   return (
-    <div className="grid2" style={{ alignItems: 'start', gap: 20 }}>
-      <div className="card stack">
-        <h3 className="serif">Test piramidi</h3>
-        {[...q.pyramid].reverse().map((p, i, arr) => (
-          <div
-            key={p.level}
-            style={{
-              margin: '0 auto',
-              width: `${40 + (i / (arr.length - 1)) * 60}%`,
-              background: i === arr.length - 1 ? '#1d1a17' : '#f4e8d6',
-              color: i === arr.length - 1 ? '#fff' : '#1d1a17',
-              borderRadius: 10,
-              padding: '10px 12px',
-              textAlign: 'center',
-            }}
-          >
-            <b>{p.level}</b>
-            <div className="small">
-              {p.box} · {p.tool}
+    <div className="stack">
+      <div className="grid2" style={{ alignItems: 'start', gap: 20 }}>
+        <div className="card stack">
+          <h3 className="serif">Test piramidi</h3>
+          {[...q.pyramid].reverse().map((p, i, arr) => (
+            <div
+              key={p.level}
+              style={{
+                margin: '0 auto',
+                width: `${40 + (i / (arr.length - 1)) * 60}%`,
+                background: i === arr.length - 1 ? '#1d1a17' : '#f4e8d6',
+                color: i === arr.length - 1 ? '#fff' : '#1d1a17',
+                borderRadius: 10,
+                padding: '10px 12px',
+                textAlign: 'center',
+              }}
+            >
+              <b>{p.level}</b>
+              <div className="small">
+                {p.box} · {p.tool}
+              </div>
             </div>
+          ))}
+          <div className="small muted">Statik analiz: {q.static.join(', ')}</div>
+          {q.coverage && <div className="small muted">Kod kapsamı: {q.coverage}</div>}
+        </div>
+        <div className="card stack">
+          <h3 className="serif">CI/CD hattı</h3>
+          <ol className="steps" style={{ padding: 0 }}>
+            {q.pipeline.map((s) => (
+              <li key={s}>{s}</li>
+            ))}
+          </ol>
+          <div className="small muted">
+            Tanımlar: <span className="mono">.github/workflows/ci.yml</span>, <span className="mono">deploy.yml</span>
           </div>
-        ))}
-        <div className="small muted">Statik analiz: {q.static.join(', ')}</div>
+        </div>
       </div>
       <div className="card stack">
-        <h3 className="serif">CI/CD hattı</h3>
-        <ol className="steps" style={{ padding: 0 }}>
-          {q.pipeline.map((s) => (
-            <li key={s}>{s}</li>
-          ))}
-        </ol>
-        <div className="small muted">
-          Tanımlar: <span className="mono">.github/workflows/ci.yml</span>, <span className="mono">deploy.yml</span>
+        <h3 className="serif">DevOps yapı taşları</h3>
+        <div className="table-wrap">
+          <table className="table">
+            <tbody>
+              {(devops || []).map((d) => (
+                <tr key={d.topic}>
+                  <td>
+                    <b>{d.topic}</b>
+                  </td>
+                  <td>{d.how}</td>
+                  <td className="mono small">{d.where}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <div className="small">
+          API belgesi: <a href="/api/docs">Swagger UI</a> · <a href="/api/openapi.json">openapi.json</a> · Metrikler:{' '}
+          <a href="/api/metrics">/api/metrics</a>
         </div>
       </div>
     </div>
@@ -407,7 +432,7 @@ export default function Engineering() {
         {d && tab === 'state' && <States machines={d.stateMachines} />}
         {d && tab === 'arch' && <Architecture a={d.architecture} runtime={d.runtime} />}
         {d && tab === 'events' && <Events list={d.domainEvents} />}
-        {d && tab === 'qa' && <Quality q={d.quality} />}
+        {d && tab === 'qa' && <Quality q={d.quality} devops={d.devops} />}
         {d && tab === 'process' && <Process p={d.process} />}
       </div>
     </>

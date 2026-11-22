@@ -1,0 +1,46 @@
+# Arka plan işçisi (BullMQ): küçük resim, filigran, yüz vektörü, zip, süresi dolan galeriyi silme
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: worker
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: { maxSurge: 1, maxUnavailable: 0 }
+  selector:
+    matchLabels: { app: worker }
+  template:
+    metadata:
+      labels: { app: worker, tier: backend }
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+      terminationGracePeriodSeconds: 60 # süren işler bitsin
+      containers:
+        - name: worker
+          image: ghcr.io/rumeysayucel17/photo-sharing-platform-api:latest
+          command: ["node", "src/worker.js"]
+          envFrom:
+            - configMapRef: { name: psp-config }
+            - secretRef: { name: psp-secrets }
+          resources:
+            requests: { cpu: 300m, memory: 384Mi }
+            limits: { memory: 1Gi }
+          securityContext:
+            allowPrivilegeEscalation: false
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: worker
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: worker }
+  minReplicas: 1
+  maxReplicas: 4
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: { type: Utilization, averageUtilization: 70 }

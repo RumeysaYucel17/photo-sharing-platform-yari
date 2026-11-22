@@ -21,7 +21,7 @@ export const catalog = [
     producer: 'Worker (processPhoto)',
     channel: 'Redis pub/sub event:<eventId>',
     consumers: ['Fotoğrafçı paneli (SSE)'],
-    requirement: 'FR-11, FR-14',
+    requirement: 'FR-04, NFR-01',
     description: 'Fotoğraf işlendi; küçük resim, filigran ve yüz vektörleri hazır.',
   },
   {
@@ -29,7 +29,7 @@ export const catalog = [
     producer: 'API (POST /api/g/:slug/retake)',
     channel: 'Redis pub/sub event:<eventId>',
     consumers: ['Fotoğrafçı paneli (SSE, ses + titreşim + sistem bildirimi)'],
-    requirement: 'FR-19',
+    requirement: 'FR-07, FR-19',
     description: 'Misafir "Tekrar çekilmek istiyorum" dedi.',
   },
   {
@@ -37,7 +37,7 @@ export const catalog = [
     producer: 'API (PATCH /api/events/:id/retakes/:id)',
     channel: 'Redis pub/sub event:<eventId>',
     consumers: ['Fotoğrafçının diğer açık cihazları (SSE)'],
-    requirement: 'FR-19',
+    requirement: 'FR-07',
     description: 'Tekrar çekim isteği "çekildi" ya da tekrar "açık" işaretlendi.',
   },
   {
@@ -45,7 +45,7 @@ export const catalog = [
     producer: 'API (ödeme callback)',
     channel: 'Redis pub/sub event:<eventId>',
     consumers: ['Fotoğrafçı paneli (SSE)'],
-    requirement: 'FR-20, FR-15',
+    requirement: 'FR-20, FR-08',
     description: 'Ödeme doğrulandı, sipariş "paid" oldu.',
   },
   {
@@ -53,7 +53,7 @@ export const catalog = [
     producer: 'API (POST /api/c/:slug/album/confirm)',
     channel: 'Redis pub/sub event:<eventId>',
     consumers: ['Fotoğrafçı paneli (SSE)'],
-    requirement: 'FR-25',
+    requirement: 'FR-14',
     description: 'Gelin & damat albüm seçimini onayladı.',
   },
   {
@@ -61,7 +61,7 @@ export const catalog = [
     producer: 'API (POST /api/events/:id/album/unlock)',
     channel: 'Redis pub/sub event:<eventId>',
     consumers: ['Fotoğrafçı paneli, çift galerisi (SSE)'],
-    requirement: 'FR-27',
+    requirement: 'FR-09, FR-14',
     description: 'Fotoğrafçı onaylanmış albüm seçiminin kilidini açtı.',
   },
 ];

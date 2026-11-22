@@ -1,11 +1,23 @@
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
+import rateLimit from 'express-rate-limit';
 import { z } from 'zod';
 import { one, many } from '../db.js';
 import { requireRole, sign } from '../lib/auth.js';
 import { HttpError } from '../lib/util.js';
 
 const r = Router();
+
+// Kaba kuvvet koruması (NFR-09, EXT-04): bir IP'den 15 dakikada en fazla N hatalı giriş.
+// Başarılı girişler sayılmaz, böylece doğru şifreyi giren kullanıcı engellenmez.
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: Number(process.env.LOGIN_RATE_LIMIT || 10),
+  skipSuccessfulRequests: true,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Çok fazla hatalı giriş denemesi. 15 dakika sonra tekrar deneyin.' },
+});
 
 const registerSchema = z.object({
   email: z
@@ -42,7 +54,7 @@ r.post('/register', async (req, res) => {
   res.status(201).json({ token: sign({ role: u.role, sub: u.user_id }), user: publicUser(u) });
 });
 
-r.post('/login', async (req, res) => {
+r.post('/login', loginLimiter, async (req, res) => {
   const b = z.object({ email: z.string().email(), password: z.string() }).parse(req.body);
   const u = await one('SELECT * FROM users WHERE email = $1', [b.email.toLowerCase().trim()]);
   if (!u || !(await bcrypt.compare(b.password, u.password_hash))) throw new HttpError(401, 'E-posta veya şifre hatalı');

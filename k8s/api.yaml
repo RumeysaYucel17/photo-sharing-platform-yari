@@ -1,0 +1,79 @@
+# Node.js API. Durumsuz (stateless): oturum JWT'de, dosyalar R2'de -> serbestçe çoğaltılır.
+apiVersion: v1
+kind: Service
+metadata:
+  name: api
+spec:
+  selector: { app: api }
+  ports:
+    - port: 4000
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+spec:
+  replicas: 2
+  revisionHistoryLimit: 5 # kubectl rollout undo ile geri dönüş için
+  # Kademeli (rolling) güncelleme: yeni pod hazır olmadan eskisi kapanmaz -> kesintisiz sürüm
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: { maxSurge: 1, maxUnavailable: 0 }
+  selector:
+    matchLabels: { app: api }
+  template:
+    metadata:
+      labels: { app: api, tier: backend }
+      annotations: # Prometheus bu pod'un metriklerini kendiliğinden toplar (EXT-01)
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "4000"
+        prometheus.io/path: /api/metrics
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000 # node imajındaki "node" kullanıcısı
+      containers:
+        - name: api
+          image: ghcr.io/rumeysayucel17/photo-sharing-platform-api:latest
+          ports:
+            - containerPort: 4000
+          envFrom:
+            - configMapRef: { name: psp-config }
+            - secretRef: { name: psp-secrets }
+          readinessProbe: # veritabanına ulaşamayan pod trafik almaz
+            httpGet: { path: /api/health, port: 4000 }
+            periodSeconds: 10
+          livenessProbe: # süreç kilitlenirse yeniden başlatılır
+            httpGet: { path: /api/metrics, port: 4000 }
+            initialDelaySeconds: 10
+            periodSeconds: 20
+          resources:
+            requests: { cpu: 200m, memory: 256Mi }
+            limits: { memory: 768Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+---
+# Yatay otomatik ölçekleme: düğünde misafir yükü artınca pod sayısı artar (NFR-04)
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: api
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: api }
+  minReplicas: 2
+  maxReplicas: 8
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: { type: Utilization, averageUtilization: 65 }
+---
+# Bakım sırasında (düğüm boşaltma) en az bir API pod'u ayakta kalsın (NFR-06)
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: api
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels: { app: api }

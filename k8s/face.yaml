@@ -1,0 +1,60 @@
+# Yüz tanıma servisi (Python / FastAPI). CPU yoğun: kendi başına yatay ölçeklenir.
+apiVersion: v1
+kind: Service
+metadata:
+  name: face
+spec:
+  selector: { app: face }
+  ports:
+    - port: 8000
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: face
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: { maxSurge: 1, maxUnavailable: 0 }
+  selector:
+    matchLabels: { app: face }
+  template:
+    metadata:
+      labels: { app: face, tier: backend }
+    spec:
+      containers:
+        - name: face
+          image: ghcr.io/rumeysayucel17/photo-sharing-platform-face:latest
+          ports:
+            - containerPort: 8000
+          env:
+            - name: FACE_BACKEND
+              valueFrom: { configMapKeyRef: { name: psp-config, key: FACE_BACKEND } }
+          startupProbe: # model yüklenene kadar (≈1 dk) diğer kontroller beklesin
+            httpGet: { path: /health, port: 8000 }
+            periodSeconds: 5
+            failureThreshold: 36
+          readinessProbe:
+            httpGet: { path: /health, port: 8000 }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /health, port: 8000 }
+            periodSeconds: 30
+          resources:
+            requests: { cpu: 500m, memory: 1Gi }
+            limits: { memory: 2Gi }
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: face
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: face }
+  minReplicas: 1
+  maxReplicas: 4
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: { type: Utilization, averageUtilization: 70 }

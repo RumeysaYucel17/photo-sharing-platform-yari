@@ -1,0 +1,7 @@
+# Tüm kaynaklar tek bir isim alanında (namespace) toplanır
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: photo-sharing
+  labels:
+    app.kubernetes.io/part-of: photo-sharing-platform

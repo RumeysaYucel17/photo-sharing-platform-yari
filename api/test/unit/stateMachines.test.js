@@ -30,7 +30,7 @@ describe('durum makinelerinin yapısı (model tutarlılığı)', () => {
   }
 });
 
-describe('etkinlik yaşam döngüsü (FR-05)', () => {
+describe('etkinlik yaşam döngüsü (FR-02)', () => {
   it.each([
     ['draft', 'live'],
     ['live', 'draft'],
@@ -63,7 +63,7 @@ describe('etkinlik yaşam döngüsü (FR-05)', () => {
   });
 });
 
-describe('sipariş ve ödeme (NFR-12)', () => {
+describe('sipariş ve ödeme (FR-20)', () => {
   it('ödenmiş sipariş tekrar bekleyen ya da başarısız olamaz', () => {
     expect(nextStates('order', 'paid')).toEqual([]);
     expect(canTransition('order', 'paid', 'failed')).toBe(false);

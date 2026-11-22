@@ -1,4 +1,6 @@
+import fs from 'node:fs';
 import express from 'express';
+import YAML from 'yaml';
 import { ZodError } from 'zod';
 import { config } from './config.js';
 import { pool } from './db.js';
@@ -11,10 +13,15 @@ import coupleRoutes from './routes/couple.js';
 import paymentRoutes from './routes/payments.js';
 import adminRoutes from './routes/admin.js';
 import metaRoutes from './routes/meta.js';
+import { httpMetrics, registry } from './lib/metrics.js';
+
+// API sözleşmesi (OpenAPI 3): tek kaynak src/openapi.yaml
+export const openapi = YAML.parse(fs.readFileSync(new URL('./openapi.yaml', import.meta.url), 'utf8'));
 
 export const app = express();
 app.set('trust proxy', 1); // Caddy arkasında gerçek IP
 app.disable('x-powered-by');
+app.use(httpMetrics); // Hafta 6: gözlemlenebilirlik (Prometheus)
 
 // Yerel depolama PUT'ları ham dosya akışıdır; JSON ayrıştırıcıdan önce bağla
 if (config.storage.driver === 'local') app.use('/api/files', fileRoutes);
@@ -24,6 +31,20 @@ app.use(express.json({ limit: '1mb' }));
 app.get('/api/health', async (_req, res) => {
   await pool.query('SELECT 1');
   res.json({ ok: true, storage: config.storage.driver, payments: config.payments.provider });
+});
+
+// Prometheus metrikleri (EXT-01)
+app.get('/api/metrics', async (_req, res) => {
+  res.type(registry.contentType).send(await registry.metrics());
+});
+
+// API belgesi: makine için JSON, insan için Swagger UI (Hafta 5: API tasarımı)
+app.get('/api/openapi.json', (_req, res) => res.json(openapi));
+app.get('/api/docs', (_req, res) => {
+  res.type('html').send(`<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>Photo Sharing Platform API</title>
+<link rel="stylesheet" href="https://unpkg.com/swagger-ui-dist@5/swagger-ui.css"></head>
+<body><div id="ui"></div><script src="https://unpkg.com/swagger-ui-dist@5/swagger-ui-bundle.js"></script>
+<script>SwaggerUIBundle({ url: '/api/openapi.json', dom_id: '#ui', deepLinking: true });</script></body></html>`);
 });
 
 app.use('/api/auth', authRoutes);

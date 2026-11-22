@@ -1,0 +1,46 @@
+# Günlük veritabanı yedeği (EXT-02): her gün 03:00 İstanbul, 7 günden eski yedekler silinir
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: backups
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 20Gi
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: db-backup
+spec:
+  schedule: "0 3 * * *"
+  timeZone: Europe/Istanbul
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      template:
+        metadata:
+          labels: { app: db-backup }
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: pg-dump
+              image: pgvector/pgvector:pg16
+              command:
+                - sh
+                - -c
+                - >
+                  pg_dump -h postgres -U photoshare -d photoshare --format=custom --compress=9
+                  -f /backups/photoshare-$(date +%Y%m%d-%H%M).dump &&
+                  find /backups -name '*.dump' -mtime +7 -delete
+              env:
+                - name: PGPASSWORD
+                  valueFrom: { secretKeyRef: { name: psp-secrets, key: POSTGRES_PASSWORD } }
+              volumeMounts:
+                - { name: backups, mountPath: /backups }
+          volumes:
+            - name: backups
+              persistentVolumeClaim: { claimName: backups }

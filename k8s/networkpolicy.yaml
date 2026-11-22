@@ -1,0 +1,29 @@
+# DevSecOps / en az yetki: veritabanı ve Redis'e yalnızca arka uç pod'ları erişebilir
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: data-only-from-backend
+spec:
+  podSelector:
+    matchLabels: { tier: data }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector: { matchLabels: { tier: backend } }
+        - podSelector: { matchLabels: { app: migrate } }
+        - podSelector: { matchLabels: { app: db-backup } }
+---
+# Yüz servisine yalnızca API ve worker erişir (internete açık değil)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: face-only-from-backend
+spec:
+  podSelector:
+    matchLabels: { app: face }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector: { matchLabels: { tier: backend } }
+      ports:
+        - port: 8000

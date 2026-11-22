@@ -109,11 +109,11 @@ describe('etkinlikler', () => {
     const res = await request(app).get(`/api/g/${slug}`);
     expect(res.status).toBe(200);
   });
-  it('durum diyagramına aykırı geçiş 409 ile reddedilir (FR-05)', async () => {
+  it('durum diyagramına aykırı geçiş 409 ile reddedilir (FR-02)', async () => {
     const res = await request(app).patch(`/api/events/${eventId}`).set('Authorization', `Bearer ${token}`).send({ status: 'archived' });
     expect(res.status).toBe(409);
   });
-  it('izinli geçiş kabul edilir ve sonraki durumlar döner (FR-05)', async () => {
+  it('izinli geçiş kabul edilir ve sonraki durumlar döner (FR-02)', async () => {
     const res = await request(app).patch(`/api/events/${eventId}`).set('Authorization', `Bearer ${token}`).send({ status: 'draft' });
     expect(res.status).toBe(200);
     expect(res.body.event.status).toBe('draft');
@@ -181,5 +181,18 @@ describe('hata yönetimi', () => {
     const res = await request(app).get(`/api/events/${eventId}`).set('Authorization', `Bearer ${other.body.token}`);
     expect(res.status).toBe(404);
     await pool.query('DELETE FROM users WHERE email = $1', [`it2-${stamp}@ornek.com`]);
+  });
+});
+
+// Bu blok en sonda: hız sınırı aynı IP için tüm dosyayı etkiler
+describe('kaba kuvvet koruması (NFR-09, EXT-04)', () => {
+  it('çok sayıda hatalı girişten sonra 429 döner, doğru şifre de o IP için beklemeye alınır', async () => {
+    const limit = Number(process.env.LOGIN_RATE_LIMIT || 10);
+    let last;
+    for (let i = 0; i <= limit; i++) {
+      last = await request(app).post('/api/auth/login').send({ email: photographer.email, password: 'yanlis-sifre' });
+    }
+    expect(last.status).toBe(429);
+    expect(last.headers['ratelimit-limit'] ?? last.headers['ratelimit-policy']).toBeTruthy();
   });
 });

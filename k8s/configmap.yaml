@@ -1,0 +1,20 @@
+# Gizli olmayan ayarlar (EXT-05: sağlayıcılar yapılandırmayla değişir, kod değişmez)
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: psp-config
+data:
+  NODE_ENV: production
+  PUBLIC_URL: https://fotopaylasim.example.com
+  API_PUBLIC_URL: https://fotopaylasim.example.com
+  REDIS_URL: redis://redis:6379
+  FACE_SERVICE_URL: http://face:8000
+  # Kubernetes'te pod'lar geçicidir ve çoğaltılır: dosyalar ortak nesne depolamada (R2) durmalı
+  STORAGE_DRIVER: s3
+  S3_REGION: auto
+  PAYMENT_PROVIDER: iyzico
+  IYZICO_BASE_URL: https://sandbox-api.iyzipay.com
+  PLATFORM_FEE_PERCENT: "15"
+  GALLERY_RETENTION_DAYS: "90"
+  FACE_BACKEND: insightface
+  WORKER_CONCURRENCY: "2"

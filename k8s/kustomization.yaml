@@ -1,0 +1,29 @@
+# kubectl apply -k k8s/   (secret.yaml ayrıca uygulanır, bkz. README.md)
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: photo-sharing
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: photo-sharing-platform
+resources:
+  - namespace.yaml
+  - configmap.yaml
+  - postgres.yaml
+  - redis.yaml
+  - face.yaml
+  - migrate-job.yaml
+  - api.yaml
+  - worker.yaml
+  - web.yaml
+  - ingress.yaml
+  - backup-cronjob.yaml
+  - networkpolicy.yaml
+# Sürüm: CI her commit'i SHA ile etiketler. Canlıya alma / geri dönüş:
+#   kustomize edit set image ghcr.io/rumeysayucel17/photo-sharing-platform-api=...:<SHA>
+images:
+  - name: ghcr.io/rumeysayucel17/photo-sharing-platform-api
+    newTag: latest
+  - name: ghcr.io/rumeysayucel17/photo-sharing-platform-web
+    newTag: latest
+  - name: ghcr.io/rumeysayucel17/photo-sharing-platform-face
+    newTag: latest
