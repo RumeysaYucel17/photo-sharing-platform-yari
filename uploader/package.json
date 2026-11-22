@@ -3,11 +3,18 @@
   "version": "0.1.0",
   "description": "Düğünde laptop'ta çalışan canlı yükleyici: klasörü izler, yeni fotoğrafları önce önizleme olarak, sonra orijinal olarak yükler.",
   "type": "module",
-  "bin": { "psp-uploader": "index.js" },
-  "scripts": { "start": "node index.js" },
-  "engines": { "node": ">=20" },
+  "bin": {
+    "psp-uploader": "index.js"
+  },
+  "scripts": {
+    "start": "node index.js",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
   "dependencies": {
     "chokidar": "^4.0.1",
-    "sharp": "^0.33.5"
+    "sharp": "^0.35.5"
   }
 }

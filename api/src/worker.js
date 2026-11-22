@@ -5,7 +5,6 @@
  *  - purge   : süresi dolan galerileri ve yüz verilerini siler (KVKK)
  */
 import { Worker, Queue } from 'bullmq';
-import sharp from 'sharp';
 import archiver from 'archiver';
 import { PassThrough } from 'node:stream';
 import { connection, publish } from './lib/redis.js';
@@ -13,37 +12,9 @@ import { one, many, query, toVector, tx } from './db.js';
 import { embedFaces } from './lib/face.js';
 import { keys, storage } from './lib/storage.js';
 import { DomainEvent } from './domain/domainEvents.js';
-
-sharp.concurrency(2);
-
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[c]);
-
-/** Görüntünün üzerine çapraz, tekrarlayan "ÖNİZLEME · Stüdyo" yazısı basar */
-function watermarkSvg(w, h, text) {
-  const fs = Math.max(18, Math.round(Math.min(w, h) / 18));
-  const tileW = Math.round(fs * text.length * 0.62 + fs * 2);
-  const tileH = Math.round(fs * 4);
-  return Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">
-  <defs>
-    <pattern id="p" width="${tileW}" height="${tileH}" patternUnits="userSpaceOnUse" patternTransform="rotate(-30)">
-      <text x="0" y="${fs * 1.5}" font-family="DejaVu Sans, Arial, sans-serif" font-size="${fs}" font-weight="700"
-            fill="#ffffff" fill-opacity="0.38" stroke="#000000" stroke-opacity="0.18" stroke-width="1">${esc(text)}</text>
-    </pattern>
-  </defs>
-  <rect width="100%" height="100%" fill="url(#p)"/>
-</svg>`);
-}
-
-async function watermarked(buf, maxSide, quality, text) {
-  const resized = await sharp(buf)
-    .resize(maxSide, maxSide, { fit: 'inside', withoutEnlargement: true })
-    .toBuffer({ resolveWithObject: true });
-  const { width, height } = resized.info;
-  return sharp(resized.data)
-    .composite([{ input: watermarkSvg(width, height, text), top: 0, left: 0 }])
-    .jpeg({ quality, mozjpeg: true })
-    .toBuffer();
-}
+import { isFinalAttempt } from './lib/jobOptions.js';
+import { purgeExpired } from './lib/maintenance.js';
+import { derivatives, previewFromOriginal } from './lib/images.js';
 
 async function processPhoto(job) {
   const { photoId } = job.data;
@@ -62,27 +33,15 @@ async function processPhoto(job) {
   } else if (p.original_uploaded) {
     // İstemci önizleme göndermediyse orijinalden üret
     const orig = await storage.getBuffer(p.original_key);
-    preview = await sharp(orig)
-      .rotate()
-      .resize(2048, 2048, { fit: 'inside', withoutEnlargement: true })
-      .jpeg({ quality: 85, mozjpeg: true })
-      .toBuffer();
+    preview = await previewFromOriginal(orig);
     await storage.put(p.preview_key, preview, 'image/jpeg');
     await query('UPDATE photos SET preview_uploaded = true WHERE photo_id = $1', [p.photo_id]);
   } else {
     throw new Error('Henüz yüklenmiş dosya yok');
   }
 
-  // EXIF yönünü uygula ki tüm türevler doğru dönsün
-  const base = await sharp(preview).rotate().toBuffer({ resolveWithObject: true });
-  const { width, height } = base.info;
-  const text = `ÖNİZLEME · ${p.studio_name || 'Photo Sharing Platform'}  `;
-
-  const [thumb, wm, wmThumb] = await Promise.all([
-    sharp(base.data).resize(640, 640, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 74 }).toBuffer(),
-    watermarked(base.data, 1600, 80, text),
-    watermarked(base.data, 640, 70, text),
-  ]);
+  // Küçük resim + filigranlı kopyalar (FR-04, FR-18); EXIF yönü uygulanır
+  const { width, height, thumb, wm, wmThumb, faceInput } = await derivatives(preview, p.studio_name);
 
   await Promise.all([
     storage.put(keys.thumb(p.event_id, p.photo_id), thumb, 'image/webp'),
@@ -91,7 +50,6 @@ async function processPhoto(job) {
   ]);
 
   // Yüz tespiti önizleme üzerinde: orijinali beklemeye gerek yok
-  const faceInput = await sharp(base.data).jpeg({ quality: 90 }).toBuffer();
   const res = await embedFaces(faceInput, 'photo', `${p.photo_id}.jpg`);
 
   await tx(async (c) => {
@@ -154,25 +112,12 @@ async function buildZip(job) {
   return { files: photos.length };
 }
 
-async function purgeExpired() {
-  const expired = await many(`SELECT event_id FROM events WHERE expires_at IS NOT NULL AND expires_at < now()`);
-  for (const e of expired) {
-    await storage.deletePrefix(keys.eventPrefix(e.event_id));
-    await query('DELETE FROM events WHERE event_id = $1', [e.event_id]);
-    console.log(`Süresi dolan galeri silindi: ${e.event_id}`);
-  }
-  // Bekleyen ama 2 saatten eski siparişleri kapat
-  await query(`UPDATE payments SET status = 'failure' WHERE status = 'initiated' AND created_at < now() - interval '2 hours'`);
-  await query(`UPDATE orders SET status = 'failed' WHERE status = 'pending' AND created_at < now() - interval '2 hours'`);
-  return { purged: expired.length };
-}
-
 const concurrency = Number(process.env.WORKER_CONCURRENCY || 2);
 
 const photoWorker = new Worker('photos', processPhoto, { connection, concurrency });
 photoWorker.on('failed', async (job, err) => {
   console.error(`Fotoğraf işlenemedi ${job?.data?.photoId}: ${err.message}`);
-  if (job && job.attemptsMade >= (job.opts.attempts || 1)) {
+  if (isFinalAttempt(job)) {
     await query(`UPDATE photos SET status = 'failed', error_message = $2 WHERE photo_id = $1`, [
       job.data.photoId,
       err.message.slice(0, 300),
@@ -189,6 +134,6 @@ zipWorker.on('failed', async (job, err) => {
 
 const maintenance = new Queue('maintenance', { connection });
 await maintenance.upsertJobScheduler('purge-hourly', { every: 60 * 60 * 1000 }, { name: 'purge' });
-new Worker('maintenance', purgeExpired, { connection });
+new Worker('maintenance', () => purgeExpired(), { connection });
 
 console.log(`Worker çalışıyor (eşzamanlılık: ${concurrency})`);

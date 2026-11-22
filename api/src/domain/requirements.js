@@ -49,7 +49,14 @@ export const requirements = [
     ['api/src/routes/upload.js', 'web/src/components/Uploader.jsx'],
     [E2E, PW],
   ),
-  fr('FR-04', 'Sistem', 'Must', 'Her fotoğraf için küçük resim ve filigranlı kopya otomatik üretilir', ['api/src/worker.js'], [E2E]),
+  fr(
+    'FR-04',
+    'Sistem',
+    'Must',
+    'Her fotoğraf için küçük resim ve filigranlı kopya otomatik üretilir',
+    ['api/src/worker.js', 'api/src/lib/images.js'],
+    ['api/test/unit/images.test.js', E2E],
+  ),
   fr(
     'FR-05',
     'Fotoğrafçı',
@@ -131,8 +138,8 @@ export const requirements = [
     'Misafir',
     'Must',
     'Misafir ödemeden önce yalnızca filigranlı önizlemeleri görür',
-    ['api/src/routes/guest.js', 'api/src/lib/photoUrls.js'],
-    [E2E],
+    ['api/src/routes/guest.js', 'api/src/lib/photoUrls.js', 'api/src/lib/images.js'],
+    ['api/test/unit/images.test.js', E2E],
   ),
   fr('FR-19', 'Misafir', 'Should', 'Misafir masa numarasıyla tekrar çekim isteği gönderir', ['api/src/routes/guest.js'], [E2E, PW]),
   fr(
@@ -153,7 +160,14 @@ export const requirements = [
   ),
   fr('FR-22', 'Misafir', 'Must', 'Selfie işlenmeden önce açık rıza alınır', ['api/src/routes/guest.js'], [E2E, PW]),
   fr('FR-23', 'Misafir', 'Must', 'Misafir yüz verisini istediği an siler', ['api/src/routes/guest.js'], [E2E]),
-  fr('FR-24', 'Sistem', 'Must', 'Süresi dolan etkinlikler fotoğrafları ve yüz verileriyle otomatik silinir', ['api/src/worker.js'], []),
+  fr(
+    'FR-24',
+    'Sistem',
+    'Must',
+    'Süresi dolan etkinlikler fotoğrafları ve yüz verileriyle otomatik silinir',
+    ['api/src/worker.js', 'api/src/lib/maintenance.js'],
+    ['api/test/unit/maintenance.test.js', 'api/test/integration/maintenance.test.js'],
+  ),
 
   // ------------------------------------------------------------------ Fonksiyonel olmayan (Tablo 11)
   nfr(
@@ -193,8 +207,8 @@ export const requirements = [
     'Güvenilirlik',
     'Must',
     'Canlı yükleyici bağlantı kopunca bir fotoğrafı iki kez yüklemeden devam eder',
-    ['uploader/index.js'],
-    [],
+    ['uploader/index.js', 'uploader/lib.js'],
+    ['uploader/test/lib.test.js'],
   ),
   nfr(
     'NFR-06',
@@ -233,8 +247,8 @@ export const requirements = [
     'Gizlilik (Yasal)',
     'Must',
     'Selfie asla saklanmaz; yüz verisi etkinlikle birlikte silinir (KVKK)',
-    ['api/src/routes/guest.js', 'face/app.py', 'api/src/worker.js'],
-    [E2E],
+    ['api/src/routes/guest.js', 'face/app.py', 'api/src/lib/maintenance.js'],
+    [E2E, 'api/test/integration/maintenance.test.js'],
   ),
   nfr(
     'NFR-11',
@@ -281,15 +295,15 @@ export const requirements = [
     'EXT-02',
     'Yedekleme',
     'Veritabanı her gün yedeklenir ve yedekler en az 7 gün saklanır',
-    ['docker-compose.yml', 'k8s/backup-cronjob.yaml', 'scripts/backup-now.sh'],
-    [],
+    ['docker-compose.yml', 'k8s/backup-cronjob.yaml', 'scripts/backup-now.sh', 'scripts/verify-backup.sh'],
+    ['api/test/unit/operations.test.js', CI],
   ),
   ext(
     'EXT-03',
     'Dayanıklılık',
     'Başarısız arka plan işleri artan bekleme ile en fazla beş kez yeniden denenir',
-    ['api/src/lib/redis.js', 'api/src/worker.js'],
-    [],
+    ['api/src/lib/jobOptions.js', 'api/src/lib/redis.js', 'api/src/worker.js'],
+    ['api/test/unit/operations.test.js'],
   ),
   ext(
     'EXT-04',

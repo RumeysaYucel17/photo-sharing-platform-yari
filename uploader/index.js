@@ -17,6 +17,7 @@ import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { watch } from 'chokidar';
 import sharp from 'sharp';
+import { ensurePhoto as ensurePhotoEntry, isFatalStatus, planFile, withRetry as retry } from './lib.js';
 
 // ------------------------------------------------------------------ ayarlar
 function arg(name, def) {
@@ -51,20 +52,15 @@ function saveState() {
 
 // ------------------------------------------------------------------ ağ
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-let online = true;
 
-async function withRetry(label, fn) {
-  for (let attempt = 0; ; attempt++) {
-    try {
-      const r = await fn();
-      if (!online) { online = true; log(`🌐 Bağlantı geri geldi`); }
-      return r;
-    } catch (e) {
-      if (e.fatal) throw e;
-      if (online) { online = false; log(`⚠️  ${label}: ${e.message}. İnternet bekleniyor, sıra korunuyor…`); }
-      await sleep(Math.min(30000, 1000 * 2 ** Math.min(attempt, 5)));
-    }
-  }
+const net = { online: true };
+function withRetry(label, fn) {
+  return retry(fn, {
+    sleep,
+    state: net,
+    onOffline: (e) => log(`⚠️  ${label}: ${e.message}. İnternet bekleniyor, sıra korunuyor…`),
+    onOnline: () => log(`🌐 Bağlantı geri geldi`),
+  });
 }
 
 async function apiPost(p, body) {
@@ -76,7 +72,7 @@ async function apiPost(p, body) {
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     const err = new Error(data.error || `HTTP ${res.status}`);
-    if (res.status === 401 || res.status === 402 || res.status === 400) err.fatal = true;
+    if (isFatalStatus(res.status)) err.fatal = true;
     throw err;
   }
   return data;
@@ -107,34 +103,25 @@ function status() {
 function enqueue(abs) {
   const rel = path.relative(DIR, abs);
   if (queued.has(rel)) return;
-  const s = state.files[rel];
-  if (s?.previewDone && (s.originalDone || !UPLOAD_ORIGINALS)) return;
+  const plan = planFile(state.files[rel], UPLOAD_ORIGINALS); // NFR-05: biten iş tekrar yüklenmez
+  if (plan === 'skip') return;
   queued.add(rel);
-  if (!s?.previewDone) previewQueue.push(rel);
-  else originalQueue.push(rel);
+  (plan === 'preview' ? previewQueue : originalQueue).push(rel);
   pump();
 }
 
-const URL_TTL_MS = 50 * 60 * 1000; // sunucudaki imzalı URL ömrü 60 dk
-
-/** Fotoğraf kaydını oluşturur; varsa ve URL'lerin süresi dolduysa aynı kayıt için yenilerini alır. */
+/** Fotoğraf kaydı: varsa aynı photoId kullanılır (iki kez kayıt açılmaz), süresi dolan URL'ler yenilenir. */
 async function ensurePhoto(rel) {
-  const s = (state.files[rel] ||= {});
-  if (s.photoId && s.urlsAt && Date.now() - s.urlsAt < URL_TTL_MS) return s;
-  if (s.photoId) {
-    const r = await withRetry('URL yenileme', () => apiPost(`/upload/photos/${s.photoId}/urls`, {}));
-    Object.assign(s, { preview: r.preview, original: r.original, urlsAt: Date.now() });
-    saveState();
-    return s;
-  }
-  const st = await fsp.stat(path.join(DIR, rel));
-  const r = await withRetry('Kayıt', () =>
-    apiPost('/upload/photos', { files: [{ filename: path.basename(rel), contentType: contentTypeOf(rel), size: st.size }] }),
+  const entry = (state.files[rel] ||= {});
+  await withRetry('Kayıt', () =>
+    ensurePhotoEntry(entry, rel, {
+      apiPost,
+      statSize: async (r) => (await fsp.stat(path.join(DIR, r))).size,
+      contentType: contentTypeOf(rel),
+    }),
   );
-  const p = r.photos[0];
-  Object.assign(s, { photoId: p.photoId, preview: p.preview, original: p.original, urlsAt: Date.now(), size: st.size });
   saveState();
-  return s;
+  return entry;
 }
 
 function contentTypeOf(rel) {

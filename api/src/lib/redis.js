@@ -9,12 +9,8 @@ export const connection = new IORedis(config.redisUrl, { maxRetriesPerRequest: n
 export const photoQueue = new Queue('photos', { connection });
 export const zipQueue = new Queue('zips', { connection });
 
-export const JOB_OPTS = {
-  attempts: 5,
-  backoff: { type: 'exponential', delay: 3000 },
-  removeOnComplete: 1000,
-  removeOnFail: 5000,
-};
+// Yeniden deneme politikası ayrı, saf modülde (EXT-03); burada yeniden dışa aktarılır
+export { JOB_OPTS } from './jobOptions.js';
 
 // ------------------------------------------------------------------ canlı bildirimler
 // API ve worker aynı Redis kanalına yayın yapar; API bunları SSE ile tarayıcılara iletir.
