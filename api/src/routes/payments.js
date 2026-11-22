@@ -5,6 +5,7 @@ import { one, tx } from '../db.js';
 import { retrieveIyzico } from '../lib/payments.js';
 import { publish } from '../lib/redis.js';
 import { HttpError, toKurus } from '../lib/util.js';
+import { DomainEvent } from '../domain/domainEvents.js';
 
 const r = Router();
 r.use(express.urlencoded({ extended: false }));
@@ -25,7 +26,7 @@ async function markPaid(orderId, token, providerPaymentId) {
   });
   if (o) {
     await publish(o.event_id, {
-      type: 'order-paid',
+      type: DomainEvent.ORDER_PAID,
       orderId: o.order_id,
       buyer: `${o.buyer_name} ${o.buyer_surname}`,
       totalTl: o.total_amount,

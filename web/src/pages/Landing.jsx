@@ -87,6 +87,10 @@ export default function Landing() {
             <li>Filigranlı önizlemeleri görür, seçer, iyzico ile öder ve temiz halini indirir.</li>
           </ol>
         </section>
+
+        <p className="small muted" style={{ textAlign: 'center', marginBottom: 40 }}>
+          Yazılım Mühendisliği dönem projesi · <Link to="/muhendislik">Mühendislik görünümü</Link> (gereksinimler, UML, mimari, CI/CD)
+        </p>
       </div>
     </>
   );

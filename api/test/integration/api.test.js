@@ -109,6 +109,35 @@ describe('etkinlikler', () => {
     const res = await request(app).get(`/api/g/${slug}`);
     expect(res.status).toBe(200);
   });
+  it('durum diyagramına aykırı geçiş 409 ile reddedilir (FR-05)', async () => {
+    const res = await request(app).patch(`/api/events/${eventId}`).set('Authorization', `Bearer ${token}`).send({ status: 'archived' });
+    expect(res.status).toBe(409);
+  });
+  it('izinli geçiş kabul edilir ve sonraki durumlar döner (FR-05)', async () => {
+    const res = await request(app).patch(`/api/events/${eventId}`).set('Authorization', `Bearer ${token}`).send({ status: 'draft' });
+    expect(res.status).toBe(200);
+    expect(res.body.event.status).toBe('draft');
+    expect(res.body.event.nextStatuses).toEqual(['live']);
+    const back = await request(app).patch(`/api/events/${eventId}`).set('Authorization', `Bearer ${token}`).send({ status: 'live' });
+    expect(back.status).toBe(200);
+  });
+});
+
+describe('mühendislik görünümü', () => {
+  it('GET /api/meta/engineering gereksinim, durum makinesi ve olay kataloğunu döner', async () => {
+    const res = await request(app).get('/api/meta/engineering');
+    expect(res.status).toBe(200);
+    expect(res.body.requirements.items.length).toBeGreaterThan(30);
+    expect(Object.keys(res.body.stateMachines)).toContain('event');
+    expect(res.body.domainEvents.length).toBeGreaterThan(0);
+  });
+  it('GET /api/meta/health veritabanı ve Redis’i yoklar', async () => {
+    const res = await request(app).get('/api/meta/health');
+    expect(res.status).toBe(200);
+    const byName = Object.fromEntries(res.body.checks.map((c) => [c.name, c.ok]));
+    expect(byName.PostgreSQL).toBe(true);
+    expect(byName.Redis).toBe(true);
+  });
 });
 
 describe('yönetici', () => {

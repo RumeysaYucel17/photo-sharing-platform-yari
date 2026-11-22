@@ -12,6 +12,7 @@ import { cleanUrls } from '../lib/photoUrls.js';
 import { JOB_OPTS, publish, zipQueue } from '../lib/redis.js';
 import { storage } from '../lib/storage.js';
 import { HttpError } from '../lib/util.js';
+import { DomainEvent } from '../domain/domainEvents.js';
 
 const r = Router();
 const loginLimiter = rateLimit({
@@ -103,7 +104,11 @@ r.post('/:slug/album/confirm', requireCouple, async (req, res) => {
   const c = await one('SELECT count(*)::int AS n FROM album_selections WHERE event_id = $1', [e.event_id]);
   if (c.n === 0) throw new HttpError(400, 'Önce albüm için fotoğraf seçin');
   await query('UPDATE events SET album_confirmed_at = now() WHERE event_id = $1', [e.event_id]);
-  await publish(e.event_id, { type: 'album-confirmed', count: c.n, text: `Gelin & damat albüm seçimini onayladı (${c.n} fotoğraf)` });
+  await publish(e.event_id, {
+    type: DomainEvent.ALBUM_CONFIRMED,
+    count: c.n,
+    text: `Gelin & damat albüm seçimini onayladı (${c.n} fotoğraf)`,
+  });
   res.json({ ok: true, count: c.n });
 });
 

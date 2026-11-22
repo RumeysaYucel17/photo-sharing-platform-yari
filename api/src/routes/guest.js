@@ -17,6 +17,7 @@ import { cleanUrls, downloadUrl, watermarkUrls } from '../lib/photoUrls.js';
 import { publish } from '../lib/redis.js';
 import { HttpError, randomToken, sha256 } from '../lib/util.js';
 import { calcTotals, normalizePhone } from '../lib/pricing.js';
+import { DomainEvent } from '../domain/domainEvents.js';
 
 export { calcTotals, normalizePhone };
 
@@ -163,7 +164,7 @@ r.post('/:slug/retake', async (req, res) => {
     [e.event_id, s.session_id, b.photoId || null, tableNo, b.note || null],
   );
   await publish(e.event_id, {
-    type: 'retake',
+    type: DomainEvent.RETAKE,
     id: row.request_id,
     tableNo,
     note: row.note,

@@ -6,6 +6,13 @@ import { ErrorBox, PanelTopbar, Spinner, useLoad, useToasts } from '../../compon
 import Uploader from '../../components/Uploader.jsx';
 import { EventForm } from './Dashboard.jsx';
 
+const STATUS_LABELS = {
+  draft: 'Taslak (misafirlere kapalı)',
+  live: 'Canlı',
+  delivered: 'Teslim edildi',
+  archived: 'Arşiv (misafirlere kapalı)',
+};
+
 function beep() {
   try {
     const ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -361,11 +368,15 @@ function SettingsTab({ ev, onSaved }) {
           </div>
           <label className="field">
             <span>Durum</span>
-            <select value={ev.status} onChange={(e) => toggle('status', e.target.value)}>
-              <option value="draft">Taslak (misafirlere kapalı)</option>
-              <option value="live">Canlı</option>
-              <option value="delivered">Teslim edildi</option>
-              <option value="archived">Arşiv (misafirlere kapalı)</option>
+            {/* Yalnızca UML durum diyagramında izin verilen geçişler listelenir (FR-05) */}
+            <select value={ev.status} onChange={(e) => toggle('status', e.target.value).catch((err) => alert(err.message))}>
+              {Object.entries(STATUS_LABELS)
+                .filter(([k]) => k === ev.status || !ev.nextStatuses || ev.nextStatuses.includes(k))
+                .map(([k, label]) => (
+                  <option key={k} value={k}>
+                    {label}
+                  </option>
+                ))}
             </select>
           </label>
         </div>

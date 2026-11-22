@@ -9,6 +9,8 @@ import { publish, subscribe } from '../lib/redis.js';
 import { cleanUrls } from '../lib/photoUrls.js';
 import { storage, keys } from '../lib/storage.js';
 import { HttpError, randomToken, slugify } from '../lib/util.js';
+import { assertTransition, nextStates } from '../domain/stateMachines.js';
+import { DomainEvent } from '../domain/domainEvents.js';
 
 const r = Router();
 r.use(requirePhotographer);
@@ -38,6 +40,7 @@ function publicEvent(e, stats = {}) {
     eventDate: e.event_date,
     venue: e.venue,
     status: e.status,
+    nextStatuses: nextStates('event', e.status), // UML durum diyagramından (FR-05)
     pricePerPhotoTl: e.price_per_photo,
     bundlePriceTl: e.bundle_price,
     guestAccessEnabled: e.status !== 'draft',
@@ -147,7 +150,10 @@ r.patch('/:eventId', async (req, res) => {
   if (b.couplePassword !== undefined) set('couple_password_hash', b.couplePassword ? await bcrypt.hash(b.couplePassword, 10) : null);
   if (b.albumLimit !== undefined) set('album_limit', b.albumLimit);
   if (b.tableCount !== undefined) set('table_count', b.tableCount);
-  if (b.status !== undefined) set('status', b.status);
+  if (b.status !== undefined) {
+    assertTransition('event', e.status, b.status); // geçersiz geçiş -> 409 (FR-05)
+    set('status', b.status);
+  }
   if (!sets.length) return res.json({ event: publicEvent(e, await stats(e.event_id)) });
   vals.push(e.event_id);
   const updated = await one(`UPDATE events SET ${sets.join(', ')} WHERE event_id = $${vals.length} RETURNING *`, vals);
@@ -237,7 +243,7 @@ r.patch('/:eventId/retakes/:id', async (req, res) => {
     [status, req.params.id, e.event_id],
   );
   if (!row) throw new HttpError(404, 'İstek bulunamadı');
-  await publish(e.event_id, { type: 'retake-updated', id: row.request_id, status });
+  await publish(e.event_id, { type: DomainEvent.RETAKE_UPDATED, id: row.request_id, status });
   res.json({ ok: true });
 });
 
@@ -305,7 +311,7 @@ r.get('/:eventId/album.csv', async (req, res) => {
 r.post('/:eventId/album/unlock', async (req, res) => {
   const e = await ownEvent(req);
   await query('UPDATE events SET album_confirmed_at = NULL WHERE event_id = $1', [e.event_id]);
-  await publish(e.event_id, { type: 'album-unlocked' });
+  await publish(e.event_id, { type: DomainEvent.ALBUM_UNLOCKED });
   res.json({ ok: true });
 });
 

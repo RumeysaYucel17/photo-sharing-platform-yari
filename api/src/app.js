@@ -10,6 +10,7 @@ import guestRoutes from './routes/guest.js';
 import coupleRoutes from './routes/couple.js';
 import paymentRoutes from './routes/payments.js';
 import adminRoutes from './routes/admin.js';
+import metaRoutes from './routes/meta.js';
 
 export const app = express();
 app.set('trust proxy', 1); // Caddy arkasında gerçek IP
@@ -32,6 +33,7 @@ app.use('/api/g', guestRoutes);
 app.use('/api/c', coupleRoutes);
 app.use('/api/payments', paymentRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/meta', metaRoutes);
 
 app.use('/api', (_req, res) => res.status(404).json({ error: 'Bulunamadı' }));
 

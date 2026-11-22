@@ -12,6 +12,7 @@ import { connection, publish } from './lib/redis.js';
 import { one, many, query, toVector, tx } from './db.js';
 import { embedFaces } from './lib/face.js';
 import { keys, storage } from './lib/storage.js';
+import { DomainEvent } from './domain/domainEvents.js';
 
 sharp.concurrency(2);
 
@@ -111,7 +112,7 @@ async function processPhoto(job) {
     );
   });
 
-  await publish(p.event_id, { type: 'photo-ready', photoId: p.photo_id, faces: res.faces.length });
+  await publish(p.event_id, { type: DomainEvent.PHOTO_READY, photoId: p.photo_id, faces: res.faces.length });
   return { faces: res.faces.length, ms: Date.now() - started };
 }
 

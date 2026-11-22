@@ -13,6 +13,7 @@ import GuestEvent from './pages/guest/GuestEvent.jsx';
 import OrderPage from './pages/guest/OrderPage.jsx';
 import CoupleGallery from './pages/couple/CoupleGallery.jsx';
 import Admin from './pages/admin/Admin.jsx';
+import Engineering from './pages/Engineering.jsx';
 
 function NotFound() {
   return (
@@ -38,6 +39,7 @@ createRoot(document.getElementById('root')).render(
         <Route path="/e/:slug/siparis/:orderId" element={<OrderPage />} />
         <Route path="/g/:slug" element={<CoupleGallery />} />
         <Route path="/admin" element={<Admin />} />
+        <Route path="/muhendislik" element={<Engineering />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
     </BrowserRouter>
