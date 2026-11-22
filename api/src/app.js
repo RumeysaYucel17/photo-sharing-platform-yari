@@ -13,6 +13,7 @@ import coupleRoutes from './routes/couple.js';
 import paymentRoutes from './routes/payments.js';
 import adminRoutes from './routes/admin.js';
 import metaRoutes from './routes/meta.js';
+import customerRoutes from './routes/customer.js';
 import { httpMetrics, registry } from './lib/metrics.js';
 
 // API sözleşmesi (OpenAPI 3): tek kaynak src/openapi.yaml
@@ -48,6 +49,7 @@ app.get('/api/docs', (_req, res) => {
 });
 
 app.use('/api/auth', authRoutes);
+app.use('/api/customer', customerRoutes);
 app.use('/api/events', eventRoutes);
 app.use('/api/upload', uploadRoutes);
 app.use('/api/g', guestRoutes);

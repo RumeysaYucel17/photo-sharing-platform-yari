@@ -1,5 +1,5 @@
 -- Photo Sharing Platform - veritabanı şeması
--- PostgreSQL 16 + pgvector. Rapordaki veri sözlüğüyle (Bölüm 6.4.3) birebir aynıdır.
+-- PostgreSQL 16 + pgvector. Rapordaki veri sözlüğüyle (Bölüm 6.4.3) birebir aynıdır. 14 tablo.
 
 CREATE EXTENSION IF NOT EXISTS vector;
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
@@ -169,6 +169,26 @@ CREATE TABLE IF NOT EXISTS downloads (
   created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
   ready_at    TIMESTAMPTZ
 );
+
+-- 13) Müşteri hesapları (gelin & damat). Stüdyo kullanıcılarından (users) ayrı tutulur:
+--     müşteri ayrı sayfadan girer, kendi galerilerini görür, hesabını silebilir (KVKK).
+CREATE TABLE IF NOT EXISTS customers (
+  customer_id   UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  email         VARCHAR(255) NOT NULL UNIQUE,
+  password_hash VARCHAR(100) NOT NULL,
+  full_name     VARCHAR(120) NOT NULL,
+  phone         VARCHAR(20),
+  created_at    TIMESTAMPTZ  NOT NULL DEFAULT now()
+);
+
+-- 14) Müşteri - etkinlik (çoka çok): gelin ve damat aynı galeriyi kendi hesaplarına bağlayabilir
+CREATE TABLE IF NOT EXISTS customer_events (
+  customer_id UUID NOT NULL REFERENCES customers(customer_id) ON DELETE CASCADE,
+  event_id    UUID NOT NULL REFERENCES events(event_id) ON DELETE CASCADE,
+  linked_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (customer_id, event_id)
+);
+CREATE INDEX IF NOT EXISTS customer_events_event_idx ON customer_events(event_id);
 
 -- Başlangıç planları
 INSERT INTO subscription_plans (name, storage_quota_gb, monthly_price) VALUES

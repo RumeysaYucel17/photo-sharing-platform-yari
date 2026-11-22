@@ -1,9 +1,45 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { RowsPhotoAlbum } from 'react-photo-album';
 import Lightbox from 'yet-another-react-lightbox';
 import { api, dateTr, store } from '../../api.js';
-import { ErrorBox, Spinner, useToasts } from '../../components/ui.jsx';
+import { ErrorBox, Spinner, TourButton, useToasts } from '../../components/ui.jsx';
+import { useTour } from '../../tour.js';
+
+const TOURS = {
+  login: [
+    { element: '[data-tour="gallery-password"]', title: 'Galeri şifresi', text: 'Fotoğrafçınızın verdiği şifreyle galeriyi açın.' },
+    {
+      element: '[data-tour="customer-link"]',
+      title: 'Müşteri hesabı',
+      text: 'Hesap açarsanız galeri hesabınıza bağlanır; sonraki girişlerde şifre gerekmez.',
+      side: 'top',
+    },
+  ],
+  gallery: [
+    {
+      element: '[data-tour="album-bar"]',
+      title: 'Albüm seçimi',
+      text: 'Albüme basılacak fotoğrafların kalbine dokunun. Sınır fotoğrafçınızın belirlediği sayıdır.',
+    },
+    {
+      element: '[data-tour="confirm-album"]',
+      title: 'Seçimi onaylayın',
+      text: 'Onayladığınızda seçim kilitlenir ve fotoğrafçınıza bildirim gider.',
+    },
+    {
+      element: '[data-tour="downloads"]',
+      title: 'Toplu indirme',
+      text: 'Tüm fotoğrafları ya da yalnızca albüm seçiminizi zip olarak indirin.',
+    },
+    {
+      element: '.react-photo-album',
+      title: 'Fotoğraflar',
+      text: 'Filigransız, yüksek kaliteli fotoğraflarınız. Büyütmek için dokunun.',
+      side: 'top',
+    },
+  ],
+};
 
 export default function CoupleGallery() {
   const { slug } = useParams();
@@ -17,6 +53,7 @@ export default function CoupleGallery() {
   const [index, setIndex] = useState(-1);
   const [dl, setDl] = useState(null);
   const [toast, toasts] = useToasts();
+  const startTour = useTour(token ? 'couple-gallery' : 'couple-login', TOURS[token ? 'gallery' : 'login'], !!info && (!token || !!data));
 
   useEffect(() => {
     api(`/c/${slug}`)
@@ -122,9 +159,22 @@ export default function CoupleGallery() {
             Fotoğrafçınızın verdiği şifreyle giriş yapın.
           </p>
           <ErrorBox error={err} />
-          <input type="password" placeholder="Galeri şifresi" value={pw} onChange={(e) => setPw(e.target.value)} required autoFocus />
+          <input
+            type="password"
+            placeholder="Galeri şifresi"
+            value={pw}
+            onChange={(e) => setPw(e.target.value)}
+            required
+            autoFocus
+            data-tour="gallery-password"
+          />
           <button className="btn primary block lg">Galeriyi aç</button>
+          <p className="small muted" style={{ margin: 0 }} data-tour="customer-link">
+            Galerilerinizi hesabınızda toplamak ister misiniz?{' '}
+            <Link to={`/musteri/giris?kod=${encodeURIComponent(slug)}`}>Müşteri hesabıyla girin</Link>
+          </p>
         </form>
+        <TourButton onClick={startTour} />
       </div>
     );
   }
@@ -142,7 +192,7 @@ export default function CoupleGallery() {
   return (
     <div style={{ maxWidth: 1200, margin: '0 auto', padding: '0 16px 120px' }}>
       {head}
-      <div className="card spread" style={{ position: 'sticky', top: 8, zIndex: 10, padding: 14 }}>
+      <div className="card spread" style={{ position: 'sticky', top: 8, zIndex: 10, padding: 14 }} data-tour="album-bar">
         <div>
           <b>
             Albüm seçimi: {album.count} / {album.limit}
@@ -164,14 +214,14 @@ export default function CoupleGallery() {
             Sadece seçtiklerim
           </label>
           {!album.confirmedAt && (
-            <button className="btn primary" disabled={!album.count} onClick={confirmAlbum}>
+            <button className="btn primary" disabled={!album.count} onClick={confirmAlbum} data-tour="confirm-album">
               Seçimi onayla
             </button>
           )}
         </div>
       </div>
 
-      <div className="row" style={{ margin: '14px 0' }}>
+      <div className="row" style={{ margin: '14px 0' }} data-tour="downloads">
         <button className="btn sm" onClick={() => download('all')} disabled={dl?.status === 'pending'}>
           Tümünü indir (zip)
         </button>
@@ -253,6 +303,7 @@ export default function CoupleGallery() {
           },
         }}
       />
+      <TourButton onClick={startTour} />
       {toasts}
     </div>
   );

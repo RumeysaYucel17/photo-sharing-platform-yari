@@ -16,6 +16,7 @@ r.get('/stats', async (_req, res) => {
       (SELECT count(*) FROM events)::int                                AS events,
       (SELECT count(*) FROM photos)::int                                AS photos,
       (SELECT count(*) FROM guest_sessions)::int                        AS guests,
+      (SELECT count(*) FROM customers)::int                             AS customers,
       (SELECT count(*) FROM orders WHERE status = 'paid')::int          AS paid_orders,
       (SELECT COALESCE(sum(total_amount), 0) FROM orders WHERE status = 'paid')  AS revenue,
       (SELECT COALESCE(sum(platform_fee), 0) FROM orders WHERE status = 'paid')  AS platform_income,

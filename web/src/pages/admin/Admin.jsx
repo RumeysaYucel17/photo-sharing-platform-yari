@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { auth, dateTr, papi, tl } from '../../api.js';
-import { ErrorBox, Modal, Spinner, Topbar, useLoad, useToasts } from '../../components/ui.jsx';
+import { ErrorBox, Modal, Spinner, Topbar, TourButton, useLoad, useToasts } from '../../components/ui.jsx';
+import { useTour } from '../../tour.js';
 
 const gb = (b) => `${(b / 1024 ** 3).toFixed(1)} GB`;
 
@@ -10,7 +11,7 @@ function Stats() {
   if (!s.data) return s.error ? <ErrorBox error={s.error} /> : <Spinner />;
   const v = s.data.stats;
   return (
-    <div className="stats">
+    <div className="stats" data-tour="admin-stats">
       <div className="stat">
         <span>Fotoğrafçı</span>
         <b>{v.photographers}</b>
@@ -26,6 +27,10 @@ function Stats() {
       <div className="stat">
         <span>Misafir</span>
         <b>{v.guests}</b>
+      </div>
+      <div className="stat">
+        <span>Müşteri hesabı</span>
+        <b>{v.customers ?? 0}</b>
       </div>
       <div className="stat">
         <span>Satış</span>
@@ -255,13 +260,32 @@ function Plans({ plans, reload, toast }) {
   );
 }
 
+const TOUR = [
+  {
+    element: '[data-tour="admin-stats"]',
+    title: 'Platform istatistikleri',
+    text: 'Fotoğrafçı, etkinlik, fotoğraf, misafir, müşteri hesabı, satış, ciro, platform geliri ve depolama.',
+  },
+  {
+    element: '[data-tour="admin-users"]',
+    title: 'Kullanıcılar',
+    text: 'Stüdyo hesaplarının rolünü ve planını değiştirin, gerekirse silin.',
+  },
+  {
+    element: '[data-tour="admin-plans"]',
+    title: 'Abonelik planları',
+    text: 'Depolama kotası ve aylık ücretle plan ekleyin; kullanılan plan silinemez, pasif yapılır.',
+  },
+];
+
 export default function Admin() {
   const nav = useNavigate();
   const [tab, setTab] = useState('users');
   const [toast, toasts] = useToasts();
   const plans = useLoad(() => papi('/admin/plans'), []);
+  const startTour = useTour('admin', TOUR, !!plans.data);
   useEffect(() => {
-    if (!auth.token || plans.error?.status === 401) nav('/giris');
+    if (!auth.token || plans.error?.status === 401) nav('/studyo/giris');
   }, [plans.error, nav]);
   return (
     <>
@@ -271,7 +295,7 @@ export default function Admin() {
           className="btn sm"
           onClick={() => {
             auth.token = null;
-            nav('/giris');
+            nav('/studyo/giris');
           }}
         >
           Çıkış
@@ -281,10 +305,10 @@ export default function Admin() {
         <h1 className="serif">Platform yönetimi</h1>
         <Stats />
         <div className="tabs">
-          <button className={tab === 'users' ? 'active' : ''} onClick={() => setTab('users')}>
+          <button className={tab === 'users' ? 'active' : ''} onClick={() => setTab('users')} data-tour="admin-users">
             Kullanıcılar
           </button>
-          <button className={tab === 'plans' ? 'active' : ''} onClick={() => setTab('plans')}>
+          <button className={tab === 'plans' ? 'active' : ''} onClick={() => setTab('plans')} data-tour="admin-plans">
             Abonelik planları
           </button>
         </div>
@@ -294,6 +318,7 @@ export default function Admin() {
           <Link to="/">Ana sayfa</Link>
         </p>
       </div>
+      <TourButton onClick={startTour} />
       {toasts}
     </>
   );

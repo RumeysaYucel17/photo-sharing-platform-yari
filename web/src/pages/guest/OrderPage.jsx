@@ -1,7 +1,23 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { api, store, tl } from '../../api.js';
-import { ErrorBox, Spinner } from '../../components/ui.jsx';
+import { ErrorBox, Spinner, TourButton } from '../../components/ui.jsx';
+import { useTour } from '../../tour.js';
+
+const TOUR = [
+  {
+    element: '[data-tour="order-status"]',
+    title: 'Sipariş durumu',
+    text: 'Ödeme sağlayıcıdan onay gelince sayfa kendiliğinden güncellenir. Tutar ve imza doğrulanmadan sipariş “ödendi” sayılmaz.',
+  },
+  { element: '[data-tour="download-all"]', title: 'Hepsini indir', text: 'Filigransız fotoğraflarınızın tamamını tek düğmeyle indirin.' },
+  {
+    element: '[data-tour="thumbs"]',
+    title: 'Tek tek indirme',
+    text: 'Bir fotoğrafa dokunarak yalnızca onu indirebilirsiniz. Bağlantılar güvenlik için kısa süreli ve imzalıdır.',
+    side: 'top',
+  },
+];
 
 export default function OrderPage() {
   const { slug, orderId } = useParams();
@@ -9,6 +25,7 @@ export default function OrderPage() {
   const key = params.get('key') || store.get(`ak_order_${orderId}`);
   const [order, setOrder] = useState(null);
   const [err, setErr] = useState(null);
+  const startTour = useTour('order', TOUR, !!order);
 
   useEffect(() => {
     if (!key) {
@@ -50,6 +67,11 @@ export default function OrderPage() {
       </div>
       <ErrorBox error={err} />
       {!order && !err && <Spinner />}
+      {order && (
+        <span data-tour="order-status" className="badge">
+          {{ pending: 'Ödeme bekleniyor', paid: 'Ödendi', failed: 'Başarısız' }[order.status]}
+        </span>
+      )}
       {order?.status === 'pending' && (
         <div className="card empty">
           <Spinner />
@@ -67,10 +89,10 @@ export default function OrderPage() {
       {order?.status === 'paid' && (
         <>
           <div className="alert ok">Ödemeniz alındı ({tl(order.totalTl)}). Teşekkürler!</div>
-          <button className="btn primary block lg" onClick={saveAll}>
+          <button className="btn primary block lg" onClick={saveAll} data-tour="download-all">
             Tümünü indir ({order.items.length})
           </button>
-          <div className="thumbs">
+          <div className="thumbs" data-tour="thumbs">
             {order.items.map((it) => (
               <a key={it.photoId} className="thumb" href={it.downloadUrl} download={it.filename}>
                 {it.thumbUrl && <img src={it.thumbUrl} alt={it.filename} />}
@@ -90,6 +112,7 @@ export default function OrderPage() {
           </Link>
         </>
       )}
+      <TourButton onClick={startTour} />
     </div>
   );
 }

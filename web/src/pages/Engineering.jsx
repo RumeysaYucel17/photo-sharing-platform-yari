@@ -6,7 +6,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api.js';
-import { ErrorBox, Spinner, Topbar, useLoad } from '../components/ui.jsx';
+import { ErrorBox, Spinner, Topbar, TourButton, useLoad } from '../components/ui.jsx';
+import { useTour } from '../tour.js';
 
 const TABS = [
   ['health', 'Canlı sistem', 'Hafta 6 · DevOps'],
@@ -397,11 +398,40 @@ function Process({ p }) {
   );
 }
 
+const TOUR = [
+  {
+    title: 'Mühendislik görünümü',
+    text: 'Yazılım Mühendisliği dersinde işlenen konuların bu sistemdeki canlı karşılığı. Her şey çalışan koddan okunur.',
+  },
+  {
+    element: '[data-tour="eng-tab-health"]',
+    title: 'Canlı sistem (Hafta 6)',
+    text: 'Veritabanı, Redis ve yüz servisinin sağlığı 5 saniyede bir ölçülür.',
+  },
+  {
+    element: '[data-tour="eng-tab-req"]',
+    title: 'Gereksinimler (Hafta 3)',
+    text: 'Her gereksinimin kodu ve testi; izlenebilirlik CI’da otomatik denetlenir.',
+  },
+  {
+    element: '[data-tour="eng-tab-state"]',
+    title: 'Durum diyagramları (Hafta 4)',
+    text: 'Diyagramlar koddan çizilir; API aynı tanımla geçersiz geçişleri reddeder.',
+  },
+  { element: '[data-tour="eng-tab-arch"]', title: 'Mimari (Hafta 5)', text: 'Katmanlar ve tasarım desenleri, dosya konumlarıyla.' },
+  {
+    element: '[data-tour="eng-tab-qa"]',
+    title: 'Kalite ve CI/CD (Hafta 6-7)',
+    text: 'Test piramidi, kod kapsamı, CI/CD hattı, Kubernetes ve DevSecOps; Swagger ve metrik bağlantıları.',
+  },
+];
+
 export default function Engineering() {
   const [tab, setTab] = useState('health');
   const meta = useLoad(() => api('/meta/engineering'), []);
   const d = meta.data;
   const active = useMemo(() => TABS.find((t) => t[0] === tab), [tab]);
+  const startTour = useTour('engineering', TOUR);
   return (
     <>
       <Topbar>
@@ -417,7 +447,7 @@ export default function Engineering() {
         <p className="muted">Derste işlenen konuların bu sistemdeki canlı karşılığı. Bu sayfadaki her şey çalışan koddan okunur.</p>
         <div className="tabs">
           {TABS.map(([k, label]) => (
-            <button key={k} className={tab === k ? 'active' : ''} onClick={() => setTab(k)}>
+            <button key={k} className={tab === k ? 'active' : ''} onClick={() => setTab(k)} data-tour={`eng-tab-${k}`}>
               {label}
             </button>
           ))}
@@ -435,6 +465,7 @@ export default function Engineering() {
         {d && tab === 'qa' && <Quality q={d.quality} devops={d.devops} />}
         {d && tab === 'process' && <Process p={d.process} />}
       </div>
+      <TourButton onClick={startTour} />
     </>
   );
 }

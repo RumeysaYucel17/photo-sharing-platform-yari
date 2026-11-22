@@ -119,6 +119,24 @@ test('gelin & damat şifreyle galeriyi açar ve albüm seçimini onaylar', async
   await expect(c.getByText('Onaylandı')).toBeVisible();
 });
 
+test('müşteri ayrı sayfadan hesap açar, galeriyi bağlar ve şifresiz açar (FR-25, FR-26)', async ({ browser }) => {
+  const ctx = await browser.newContext();
+  const m = await ctx.newPage();
+  await m.goto('/musteri/kayit');
+  await expect(m.getByRole('heading', { name: 'Müşteri hesabı açın' })).toBeVisible();
+  await m.locator('input').nth(0).fill('Ayşe Yılmaz');
+  await m.locator('input[type=email]').fill(`musteri${Date.now()}@ornek.com`);
+  await m.locator('input[type=password]').fill('gizli1234');
+  await m.getByRole('button', { name: 'Hesap oluştur' }).click();
+  await m.waitForURL('**/musteri');
+  await m.getByPlaceholder(/g\/ayse-mehmet/).fill(`https://site.example/g/${slug}`);
+  await m.locator('form[data-tour="link-form"] input[type=password]').fill('ayse2026');
+  await m.getByRole('button', { name: 'Hesabıma ekle' }).click();
+  await m.getByRole('button', { name: 'Galeriyi aç' }).click();
+  await m.waitForURL(`**/g/${slug}`);
+  await expect(m.locator('.react-photo-album--photo').first()).toBeVisible();
+});
+
 test('yönetici paneli: istatistik, plan oluşturma', async ({ browser }) => {
   const ctx = await browser.newContext();
   const a = await ctx.newPage();

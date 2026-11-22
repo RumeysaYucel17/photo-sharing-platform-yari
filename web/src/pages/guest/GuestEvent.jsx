@@ -3,7 +3,8 @@ import { useParams, useSearchParams } from 'react-router-dom';
 import { RowsPhotoAlbum } from 'react-photo-album';
 import Lightbox from 'yet-another-react-lightbox';
 import { api, dateTr, store, tl } from '../../api.js';
-import { ErrorBox, Modal, Spinner, useToasts } from '../../components/ui.jsx';
+import { ErrorBox, Modal, Spinner, TourButton, useToasts } from '../../components/ui.jsx';
+import { useTour } from '../../tour.js';
 import Selfie from '../../components/Selfie.jsx';
 
 const gkey = (slug) => `ak_guest_${slug}`;
@@ -22,6 +23,46 @@ function ConsentText({ ev }) {
     </div>
   );
 }
+
+// Misafir turu: adım adım ilerleyen sayfanın her aşaması için ayrı (FR-27)
+const TOURS = {
+  intro: [
+    { title: 'Hoş geldiniz', text: 'Uygulama indirmeden, bir selfie ile düğünde içinde olduğunuz fotoğrafları bulacağız.' },
+    {
+      element: '[data-tour="table"]',
+      title: 'Masa numaranız',
+      text: 'QR kodu okuttuysanız masanız seçili gelir. Tekrar çekim istediğinizde fotoğrafçı sizi bu numarayla bulur.',
+    },
+    {
+      element: '[data-tour="consent"]',
+      title: 'Açık rıza',
+      text: 'Selfie’niz kaydedilmez; yüz iziniz yalnızca bu etkinlik için kullanılır ve istediğiniz an silinir (KVKK).',
+    },
+    { element: '[data-tour="continue"]', title: 'Devam edin', text: 'Onay verdikten sonra selfie adımına geçersiniz.', side: 'top' },
+  ],
+  selfie: [
+    {
+      element: '[data-tour="selfie"]',
+      title: 'Selfie',
+      text: 'Yüzünüzü çerçeveye alın; ışığa dönük ve gözlüksüz olursa eşleşme daha iyi olur.',
+    },
+  ],
+  photos: [
+    {
+      element: '[data-tour="my-photos"]',
+      title: 'Fotoğraflarınız',
+      text: 'Yalnızca sizin bulunduğunuz kareler, filigranlı önizleme olarak. Yeni kareler kendiliğinden eklenir.',
+    },
+    { element: '[data-tour="bundle"]', title: 'Paket', text: 'Tüm fotoğraflarınızı tek fiyata alabilirsiniz.' },
+    {
+      element: '[data-tour="retake"]',
+      title: 'Tekrar çekim',
+      text: 'Beğenmediğiniz kare için fotoğrafçıya haber verin; masanıza gelip tekrar çeker.',
+      side: 'top',
+    },
+    { element: '[data-tour="delete-face"]', title: 'Yüz verinizi silin', text: 'Yüz iziniz dilediğiniz an silinir.', side: 'top' },
+  ],
+};
 
 export default function GuestEvent() {
   const { slug } = useParams();
@@ -42,6 +83,7 @@ export default function GuestEvent() {
   const [toast, toasts] = useToasts();
 
   const headers = useMemo(() => ({ 'X-Guest-Token': token || '' }), [token]);
+  const startTour = useTour(`guest-${step}`, TOURS[step] || [], !!ev && (step !== 'photos' || photos !== null));
 
   useEffect(() => {
     api(`/g/${slug}`)
@@ -164,7 +206,7 @@ export default function GuestEvent() {
             Bir selfie çekin, düğünde içinde olduğunuz tüm kareler önünüze gelsin. Uygulama indirmenize gerek yok.
           </p>
         </div>
-        <label className="field">
+        <label className="field" data-tour="table">
           <span>Masa numaranız</span>
           <select value={tableNo} onChange={(e) => setTableNo(e.target.value)}>
             <option value="">Seçin (isteğe bağlı)</option>
@@ -175,16 +217,17 @@ export default function GuestEvent() {
             ))}
           </select>
         </label>
-        <div className="consent">
+        <div className="consent" data-tour="consent">
           <ConsentText ev={ev} />
           <label>
             <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} /> Okudum; fotoğraflarımın bulunması
             için yüz verimin işlenmesine açık rıza veriyorum.
           </label>
         </div>
-        <button className="btn primary block lg" disabled={!consent} onClick={() => setStep('selfie')}>
+        <button className="btn primary block lg" disabled={!consent} onClick={() => setStep('selfie')} data-tour="continue">
           Devam et
         </button>
+        <TourButton onClick={startTour} />
       </div>
     );
   }
@@ -198,10 +241,13 @@ export default function GuestEvent() {
           Yüzünüzü çerçeveye alın; ışığa dönük, gözlüksüz ve maskesiz olursa daha iyi sonuç verir.
         </p>
         <ErrorBox error={err} />
-        <Selfie onCapture={sendSelfie} busy={busy} />
+        <div data-tour="selfie">
+          <Selfie onCapture={sendSelfie} busy={busy} />
+        </div>
         <button className="btn ghost block" onClick={() => setStep('intro')}>
           Geri
         </button>
+        <TourButton onClick={startTour} />
       </div>
     );
   }
@@ -234,12 +280,12 @@ export default function GuestEvent() {
       )}
       {list.length > 0 && (
         <>
-          <div className="spread">
+          <div className="spread" data-tour="my-photos">
             <b>{list.length} fotoğrafınız var</b>
             <span className="small muted">Fotoğraf başı {tl(ev.pricePerPhotoTl)}</span>
           </div>
           {bundleWorth && (
-            <button className="btn gold block" onClick={() => setCheckout('bundle')}>
+            <button className="btn gold block" onClick={() => setCheckout('bundle')} data-tour="bundle">
               Tüm fotoğraflarım ({list.length} adet) · {tl(ev.bundlePriceTl)}
             </button>
           )}
@@ -260,7 +306,7 @@ export default function GuestEvent() {
         </>
       )}
 
-      <div className="card stack" style={{ marginTop: 24 }}>
+      <div className="card stack" style={{ marginTop: 24 }} data-tour="retake">
         <b>Beğenmediğiniz bir kare mi var?</b>
         <p className="small muted" style={{ margin: 0 }}>
           Fotoğrafçıya haber verin, masanıza gelip tekrar çeksin.
@@ -276,6 +322,7 @@ export default function GuestEvent() {
         </button>
         <button
           className="btn ghost sm"
+          data-tour="delete-face"
           onClick={async () => {
             if (!confirm('Yüz veriniz silinecek ve fotoğraflarınızı görmek için yeniden selfie çekmeniz gerekecek. Emin misiniz?')) return;
             try {
@@ -366,6 +413,7 @@ export default function GuestEvent() {
           onClose={() => setCheckout(null)}
         />
       )}
+      <TourButton onClick={startTour} style={cart.size ? { bottom: 96 } : undefined} />
       {toasts}
     </div>
   );

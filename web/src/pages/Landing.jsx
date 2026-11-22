@@ -1,26 +1,59 @@
 import { Link } from 'react-router-dom';
-import { auth } from '../api.js';
-import { Topbar } from '../components/ui.jsx';
+import { auth, customerAuth } from '../api.js';
+import { Topbar, TourButton } from '../components/ui.jsx';
+import { useTour } from '../tour.js';
+
+const TOUR = [
+  {
+    title: 'Fotoğraf Paylaşım Platformu',
+    text: 'Düğünde çekilen fotoğraflar saniyeler içinde misafirlere ulaşır; sonra gelin ve damada galeri olarak teslim edilir. Kısa bir tur yapalım.',
+  },
+  {
+    element: '[data-tour="studio-login"]',
+    title: 'Stüdyo girişi',
+    text: 'Fotoğrafçılar ve platform yöneticisi buradan girer.',
+    align: 'end',
+  },
+  {
+    element: '[data-tour="customer-login"]',
+    title: 'Müşteri girişi',
+    text: 'Gelin ve damat kendi hesabıyla buradan girer ve galerilerini tek yerde görür.',
+    align: 'end',
+  },
+  { element: '[data-tour="hero-start"]', title: 'Hemen başlayın', text: 'Stüdyo hesabı açmak bir dakika sürer.' },
+  {
+    element: '#nasil',
+    title: 'Nasıl çalışır?',
+    text: 'Misafir QR kodu okutur, selfie çeker ve yalnızca kendi fotoğraflarını görür; hesap açması gerekmez.',
+    side: 'top',
+  },
+  {
+    element: '[data-tour="engineering-link"]',
+    title: 'Mühendislik görünümü',
+    text: 'Yazılım Mühendisliği dersinin konularının bu sistemdeki canlı karşılığı.',
+    side: 'top',
+  },
+];
 
 export default function Landing() {
   const loggedIn = !!auth.token;
+  const customer = !!customerAuth.token;
+  const startTour = useTour('landing', TOUR);
   return (
     <>
       <Topbar>
         {loggedIn ? (
-          <Link className="btn primary sm" to="/panel">
-            Panelim
+          <Link className="btn primary sm" to="/panel" data-tour="studio-login">
+            Stüdyo panelim
           </Link>
         ) : (
-          <>
-            <Link className="btn ghost sm" to="/giris">
-              Giriş
-            </Link>
-            <Link className="btn primary sm" to="/kayit">
-              Ücretsiz dene
-            </Link>
-          </>
+          <Link className="btn sm" to="/studyo/giris" data-tour="studio-login">
+            Stüdyo girişi
+          </Link>
         )}
+        <Link className="btn ghost sm" to={customer ? '/musteri' : '/musteri/giris'} data-tour="customer-login">
+          {customer ? 'Galerilerim' : 'Müşteri girişi'}
+        </Link>
       </Topbar>
       <div className="container">
         <section className="hero">
@@ -32,7 +65,7 @@ export default function Landing() {
               Beğendiğini satın alır, beğenmediğini o an tekrar çektirir.
             </p>
             <div className="row" style={{ marginTop: 22 }}>
-              <Link className="btn primary lg" to={loggedIn ? '/panel' : '/kayit'}>
+              <Link className="btn primary lg" to={loggedIn ? '/panel' : '/studyo/kayit'} data-tour="hero-start">
                 Hemen başla
               </Link>
               <a className="btn lg" href="#nasil">
@@ -89,9 +122,14 @@ export default function Landing() {
         </section>
 
         <p className="small muted" style={{ textAlign: 'center', marginBottom: 40 }}>
-          Yazılım Mühendisliği dönem projesi · <Link to="/muhendislik">Mühendislik görünümü</Link> (gereksinimler, UML, mimari, CI/CD)
+          Yazılım Mühendisliği dönem projesi ·{' '}
+          <Link to="/muhendislik" data-tour="engineering-link">
+            Mühendislik görünümü
+          </Link>{' '}
+          (gereksinimler, UML, mimari, CI/CD)
         </p>
       </div>
+      <TourButton onClick={startTour} />
     </>
   );
 }

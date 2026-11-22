@@ -1,12 +1,14 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import 'react-photo-album/rows.css';
 import 'yet-another-react-lightbox/styles.css';
+import 'driver.js/dist/driver.css';
 import './styles.css';
 
 import Landing from './pages/Landing.jsx';
-import { Login, Register } from './pages/Auth.jsx';
+import { CustomerLogin, CustomerRegister, StudioLogin, StudioRegister } from './pages/Auth.jsx';
+import CustomerHome from './pages/customer/CustomerHome.jsx';
 import Dashboard from './pages/panel/Dashboard.jsx';
 import EventDetail from './pages/panel/EventDetail.jsx';
 import GuestEvent from './pages/guest/GuestEvent.jsx';
@@ -31,8 +33,14 @@ createRoot(document.getElementById('root')).render(
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<Landing />} />
-        <Route path="/giris" element={<Login />} />
-        <Route path="/kayit" element={<Register />} />
+        {/* Stüdyo ve müşteri ayrı sayfalardan girer (FR-25); eski adresler stüdyo girişine yönlenir */}
+        <Route path="/studyo/giris" element={<StudioLogin />} />
+        <Route path="/studyo/kayit" element={<StudioRegister />} />
+        <Route path="/musteri/giris" element={<CustomerLogin />} />
+        <Route path="/musteri/kayit" element={<CustomerRegister />} />
+        <Route path="/musteri" element={<CustomerHome />} />
+        <Route path="/giris" element={<Navigate to="/studyo/giris" replace />} />
+        <Route path="/kayit" element={<Navigate to="/studyo/kayit" replace />} />
         <Route path="/panel" element={<Dashboard />} />
         <Route path="/panel/etkinlik/:eventId" element={<EventDetail />} />
         <Route path="/e/:slug" element={<GuestEvent />} />

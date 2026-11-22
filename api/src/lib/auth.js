@@ -3,7 +3,7 @@ import { config } from '../config.js';
 import { one } from '../db.js';
 import { HttpError, sha256 } from './util.js';
 
-// Token rolleri: 'photographer' | 'admin' | 'couple'. Misafirler rastgele token kullanır.
+// Token rolleri: 'photographer' | 'admin' (stüdyo), 'customer' (müşteri hesabı), 'couple' (tek galeri). Misafirler rastgele token kullanır.
 export function sign(payload, expiresIn = '30d') {
   return jwt.sign(payload, config.jwtSecret, { expiresIn });
 }
@@ -36,6 +36,7 @@ export function requireRole(...roles) {
 export const requirePhotographer = requireRole('photographer');
 export const requireAdmin = requireRole('admin');
 export const requireCouple = requireRole('couple');
+export const requireCustomer = requireRole('customer');
 
 /** Fotoğrafçının kendi etkinliğini getirir, değilse 404. */
 export async function ownEvent(req) {

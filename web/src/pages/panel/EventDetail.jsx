@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { QRCodeSVG } from 'qrcode.react';
 import { auth, dateTr, papi, timeTr, tl } from '../../api.js';
-import { ErrorBox, PanelTopbar, Spinner, useLoad, useToasts } from '../../components/ui.jsx';
+import { ErrorBox, PanelTopbar, Spinner, TourButton, useLoad, useToasts } from '../../components/ui.jsx';
+import { useTour } from '../../tour.js';
 import Uploader from '../../components/Uploader.jsx';
 import { EventForm } from './Dashboard.jsx';
 
@@ -430,6 +431,41 @@ function SettingsTab({ ev, onSaved }) {
 }
 
 // ---------------------------------------------------------------- sayfa
+const TOUR = [
+  {
+    element: '[data-tour="ev-stats"]',
+    title: 'Etkinlik özeti',
+    text: 'Hazır fotoğraf, orijinali beklenen, misafir, açık tekrar çekim ve net kazanç anlık güncellenir.',
+  },
+  {
+    element: '[data-tour="guest-link"]',
+    title: 'Misafir sayfası',
+    text: 'Misafirlerin QR kodla açtığı sayfa. Taslak ve arşiv durumunda misafirlere kapalıdır.',
+  },
+  {
+    element: '[data-tour="tab-photos"]',
+    title: 'Fotoğraflar',
+    text: 'Tarayıcıdan yükleyin: önce küçük önizleme gider, misafir birkaç saniyede görür; orijinal arkadan gelir.',
+  },
+  {
+    element: '[data-tour="tab-live"]',
+    title: 'Canlı',
+    text: '“Masa 12 tekrar çekim istiyor” bildirimleri ses ve titreşimle buraya düşer.',
+  },
+  { element: '[data-tour="tab-orders"]', title: 'Satışlar', text: 'Misafir siparişleri, platform payı ve net kazancınız.' },
+  {
+    element: '[data-tour="tab-album"]',
+    title: 'Albüm seçimi',
+    text: 'Gelin ve damadın seçtiği albüm fotoğrafları; CSV olarak indirilebilir.',
+  },
+  { element: '[data-tour="tab-qr"]', title: 'QR kartları', text: 'Her masa için yazdırılabilir QR kart. Kart masa numarasını bilir.' },
+  {
+    element: '[data-tour="tab-settings"]',
+    title: 'Ayarlar',
+    text: 'Fiyatlar, çift şifresi, durum (yalnızca izinli geçişler), canlı yükleyici anahtarı ve etkinliği silme.',
+  },
+];
+
 export default function EventDetail() {
   const { eventId } = useParams();
   const nav = useNavigate();
@@ -438,8 +474,9 @@ export default function EventDetail() {
   const bump = (k) => setKeys((s) => ({ ...s, [k]: s[k] + 1 }));
   const [toast, toasts] = useToasts();
   const evq = useLoad(() => papi(`/events/${eventId}`), [eventId]);
+  const startTour = useTour('event-detail', TOUR, !!evq.data);
   useEffect(() => {
-    if (!auth.token || evq.error?.status === 401) nav('/giris');
+    if (!auth.token || evq.error?.status === 401) nav('/studyo/giris');
   }, [evq.error, nav]);
 
   const refreshStats = useCallback(() => evq.reload(), [evq.reload]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -503,11 +540,11 @@ export default function EventDetail() {
               {ev.venue ? ` · ${ev.venue}` : ''}
             </div>
           </div>
-          <a className="btn" href={ev.guestUrl} target="_blank" rel="noreferrer">
+          <a className="btn" href={ev.guestUrl} target="_blank" rel="noreferrer" data-tour="guest-link">
             Misafir sayfasını aç ↗
           </a>
         </div>
-        <div className="stats hide-print" style={{ marginTop: 18 }}>
+        <div className="stats hide-print" style={{ marginTop: 18 }} data-tour="ev-stats">
           <div className="stat">
             <span>Fotoğraf</span>
             <b>
@@ -533,7 +570,7 @@ export default function EventDetail() {
         </div>
         <div className="tabs">
           {TABS.map(([k, label, count]) => (
-            <button key={k} className={tab === k ? 'active' : ''} onClick={() => setTab(k)}>
+            <button key={k} className={tab === k ? 'active' : ''} onClick={() => setTab(k)} data-tour={`tab-${k}`}>
               {label}
               {count ? <span className={`badge count ${k === 'live' ? 'warn' : ''}`}>{count}</span> : null}
             </button>
@@ -546,6 +583,7 @@ export default function EventDetail() {
         {tab === 'qr' && <QrTab ev={ev} />}
         {tab === 'settings' && <SettingsTab ev={ev} onSaved={evq.reload} />}
       </div>
+      <TourButton onClick={startTour} />
       {toasts}
     </>
   );

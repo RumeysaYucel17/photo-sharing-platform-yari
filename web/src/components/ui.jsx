@@ -33,7 +33,7 @@ export function PanelTopbar() {
         className="btn sm"
         onClick={() => {
           auth.token = null;
-          nav('/giris');
+          nav('/studyo/giris');
         }}
       >
         Çıkış
@@ -62,6 +62,22 @@ export function Spinner() {
 export function ErrorBox({ error }) {
   if (!error) return null;
   return <div className="alert">{String(error.message || error)}</div>;
+}
+
+/** Sağ altta sabit "?" düğmesi: sayfanın rehberli turunu yeniden açar (FR-27) */
+export function TourButton({ onClick, style }) {
+  return (
+    <button
+      type="button"
+      className="tour-btn"
+      style={style}
+      onClick={onClick}
+      title="Bu sayfayı tanıt"
+      aria-label="Bu sayfanın rehberli turunu başlat"
+    >
+      ?
+    </button>
+  );
 }
 
 /** Basit bildirim yığını */

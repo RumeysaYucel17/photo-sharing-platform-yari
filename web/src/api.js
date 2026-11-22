@@ -54,6 +54,17 @@ export async function api(path, { method = 'GET', body, token, headers = {}, for
   return data;
 }
 
+// Müşteri (gelin & damat) hesabı ayrı saklanır: stüdyo ve müşteri oturumları birbirine karışmaz
+export const customerAuth = {
+  get token() {
+    return store.get('ak_customer');
+  },
+  set token(v) {
+    store.set('ak_customer', v);
+  },
+};
+export const capi = (path, opts = {}) => api(path, { ...opts, token: customerAuth.token });
+
 // Fotoğrafçı paneli için kısa yol
 export const papi = (path, opts = {}) => api(path, { ...opts, token: auth.token });
 

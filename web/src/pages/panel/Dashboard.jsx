@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { auth, dateTr, papi, tl } from '../../api.js';
-import { ErrorBox, Modal, PanelTopbar, Spinner, useLoad } from '../../components/ui.jsx';
+import { ErrorBox, Modal, PanelTopbar, Spinner, TourButton, useLoad } from '../../components/ui.jsx';
+import { useTour } from '../../tour.js';
 
 const STATUS = { draft: ['Taslak', ''], live: ['Canlı', 'ok'], delivered: ['Teslim edildi', 'dark'], archived: ['Arşiv', ''] };
 
@@ -94,19 +95,39 @@ export function EventForm({ initial = {}, onSubmit, submitText = 'Kaydet' }) {
   );
 }
 
+const TOUR = [
+  { title: 'Stüdyo paneli', text: 'Tüm etkinlikleriniz, aboneliğiniz ve kazancınız burada.' },
+  {
+    element: '[data-tour="plan"]',
+    title: 'Plan ve depolama',
+    text: 'Abonelik planınız depolama kotanızı belirler. Kota dolunca yeni yükleme kabul edilmez; planı buradan değiştirebilirsiniz.',
+  },
+  {
+    element: '[data-tour="new-event"]',
+    title: 'Yeni etkinlik',
+    text: 'Düğün, nişan… Fotoğraf ve paket fiyatı, masa sayısı, albüm sınırı ve çift şifresini belirleyin.',
+  },
+  {
+    element: '[data-tour="event-card"]',
+    title: 'Etkinlik kartı',
+    text: 'Fotoğraf, misafir ve net kazanç özeti. Açık tekrar çekim istekleri sarı rozetle görünür. Ayrıntı için tıklayın.',
+  },
+];
+
 export default function Dashboard() {
   const nav = useNavigate();
   const [creating, setCreating] = useState(false);
   const [planOpen, setPlanOpen] = useState(false);
   useEffect(() => {
-    if (!auth.token) nav('/giris');
+    if (!auth.token) nav('/studyo/giris');
   }, [nav]);
   const me = useLoad(() => papi('/auth/me'), []);
   const events = useLoad(() => papi('/events'), []);
+  const startTour = useTour('dashboard', TOUR, !!events.data && !!me.data);
   useEffect(() => {
     if (me.error?.status === 401 || events.error?.status === 401) {
       auth.token = null;
-      nav('/giris');
+      nav('/studyo/giris');
     }
   }, [me.error, events.error, nav]);
   useEffect(() => {
@@ -124,7 +145,7 @@ export default function Dashboard() {
           <div>
             <h1 className="serif">{me.data ? me.data.user.studioName : 'Etkinlikler'}</h1>
             {me.data && (
-              <div className="small muted">
+              <div className="small muted" data-tour="plan">
                 Plan: <b>{me.data.plan ? me.data.plan.name : 'yok'}</b> · Depolama: {(used / 1024 ** 3).toFixed(1)} /{' '}
                 {(quota / 1024 ** 3).toFixed(0)} GB
                 <button className="btn sm ghost" onClick={() => setPlanOpen(true)}>
@@ -136,7 +157,7 @@ export default function Dashboard() {
               </div>
             )}
           </div>
-          <button className="btn primary" onClick={() => setCreating(true)}>
+          <button className="btn primary" onClick={() => setCreating(true)} data-tour="new-event">
             + Yeni etkinlik
           </button>
         </div>
@@ -156,8 +177,8 @@ export default function Dashboard() {
             </div>
           )}
           <div className="event-cards">
-            {events.data?.events.map((e) => (
-              <Link key={e.id} to={`/panel/etkinlik/${e.id}`} className="card event-card">
+            {events.data?.events.map((e, i) => (
+              <Link key={e.id} to={`/panel/etkinlik/${e.id}`} className="card event-card" data-tour={i === 0 ? 'event-card' : undefined}>
                 <div className="spread">
                   <span className={`badge ${STATUS[e.status][1]}`}>{STATUS[e.status][0]}</span>
                   {e.openRetakes > 0 && <span className="badge warn">{e.openRetakes} tekrar çekim</span>}
@@ -186,6 +207,7 @@ export default function Dashboard() {
         </div>
       </div>
 
+      <TourButton onClick={startTour} />
       {planOpen && (
         <PlanModal
           current={me.data?.plan?.id}

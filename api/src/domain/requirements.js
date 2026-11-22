@@ -169,6 +169,32 @@ export const requirements = [
     ['api/test/unit/maintenance.test.js', 'api/test/integration/maintenance.test.js'],
   ),
 
+  // Son iterasyonda eklenen gereksinimler (müşteri hesapları, rehberli tur)
+  fr(
+    'FR-25',
+    'Gelin & damat',
+    'Should',
+    'Müşteri kendi hesabını açar ve stüdyodan ayrı bir sayfadan giriş yapar; hesabını silebilir',
+    ['api/src/routes/customer.js', 'web/src/pages/Auth.jsx', 'web/src/pages/customer/CustomerHome.jsx'],
+    ['api/test/integration/customer.test.js', 'api/test/unit/customer.test.js'],
+  ),
+  fr(
+    'FR-26',
+    'Gelin & damat',
+    'Should',
+    'Müşteri etkinlik kodu ve galeri şifresiyle galeriyi hesabına bağlar, sonra şifre girmeden açar',
+    ['api/src/routes/customer.js', 'web/src/pages/customer/CustomerHome.jsx'],
+    ['api/test/integration/customer.test.js', 'api/test/unit/customer.test.js'],
+  ),
+  fr(
+    'FR-27',
+    'Tüm kullanıcılar',
+    'Could',
+    'Her sayfada ilk ziyarette adım adım rehberli tur (Driver.js) gösterilir ve istenince tekrar açılır',
+    ['web/src/tour.js', 'web/src/components/ui.jsx'],
+    ['web/test/tour.test.js'],
+  ),
+
   // ------------------------------------------------------------------ Fonksiyonel olmayan (Tablo 11)
   nfr(
     'NFR-01',
