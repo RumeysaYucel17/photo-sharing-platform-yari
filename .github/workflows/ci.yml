@@ -197,7 +197,7 @@ jobs:
           ffmpeg -version >/dev/null 2>&1 || sudo apt-get install -y ffmpeg
           ffmpeg -loglevel error -loop 1 -i ../face/tests/fixtures/selfie.jpg -t 3 -r 10 -pix_fmt yuv420p /tmp/selfie.y4m
           E2E_BASE_URL=http://localhost E2E_SELFIE_Y4M=/tmp/selfie.y4m npx playwright test
-      # EXT-02: yedek alınır, boş bir veritabanına geri yüklenir, 12 tablonun satır sayıları karşılaştırılır
+      # EXT-02: yedek alınır, boş bir veritabanına geri yüklenir, 14 tablonun satır sayıları karşılaştırılır
       - name: Yedekleme ve geri yükleme doğrulaması
         run: sh scripts/verify-backup.sh
       - name: Loglar
