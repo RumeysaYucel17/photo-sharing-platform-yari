@@ -47,7 +47,9 @@ createRoot(document.getElementById('root')).render(
         <Route path="/e/:slug/siparis/:orderId" element={<OrderPage />} />
         <Route path="/g/:slug" element={<CoupleGallery />} />
         <Route path="/admin" element={<Admin />} />
-        <Route path="/muhendislik" element={<Engineering />} />
+        {/* Mühendislik görünümü yalnızca yöneticiye açık; müşteriler görmez */}
+        <Route path="/admin/muhendislik" element={<Engineering />} />
+        <Route path="/muhendislik" element={<Navigate to="/admin/muhendislik" replace />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
     </BrowserRouter>

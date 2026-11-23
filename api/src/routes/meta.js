@@ -1,14 +1,15 @@
 /**
  * Mühendislik görünümü: ders konularının sistemde CANLI karşılığı.
- *   GET /api/meta/engineering  -> gereksinimler + izlenebilirlik, durum makineleri,
+ *   GET /api/meta/engineering  -> (yalnız yönetici) gereksinimler + izlenebilirlik, durum makineleri,
  *                                  alan olayları, mimari katmanlar, kalite araçları
  *   GET /api/meta/health       -> bileşen bazında canlı sağlık ve gecikme ölçümü
- * Herkese açıktır; gizli bilgi (anahtar, adres, kullanıcı verisi) döndürmez.
+ * engineering yalnızca yöneticiye, health herkese açıktır; gizli bilgi (anahtar, adres, kullanıcı verisi) döndürmez.
  */
 import { Router } from 'express';
 import { config } from '../config.js';
 import { pool } from '../db.js';
 import { connection } from '../lib/redis.js';
+import { requireAdmin } from '../lib/auth.js';
 import { machines } from '../domain/stateMachines.js';
 import { catalog as domainEvents } from '../domain/domainEvents.js';
 import { requirements, summary } from '../domain/requirements.js';
@@ -127,7 +128,8 @@ const quality = {
   ],
 };
 
-r.get('/engineering', (_req, res) => {
+// Yalnızca yönetici: sistemin iç yapısı müşterilere gösterilmez
+r.get('/engineering', requireAdmin, (_req, res) => {
   res.json({
     project: 'Photo Sharing Platform',
     process: {

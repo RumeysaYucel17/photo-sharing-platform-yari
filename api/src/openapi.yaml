@@ -3,27 +3,28 @@ openapi: 3.0.3
 info:
   title: Photo Sharing Platform API
   version: 1.0.0
-  description: Etkinliklerde canlı fotoğraf satış ve teslim platformunun REST API tanımı. Her işlemdeki x-requirements alanı, Final Project Report
+  description:
+    Etkinliklerde canlı fotoğraf satış ve teslim platformunun REST API tanımı. Her işlemdeki x-requirements alanı, Final Project Report
     içindeki gereksinim kimliklerini gösterir. Bu belge api/test/unit/openapi.test.js ile koddaki route listesiyle karşılaştırılır (sözleşme testi).
 servers:
-- url: /
-  description: Aynı alan adı
+  - url: /
+    description: Aynı alan adı
 tags:
-- name: Sistem
-- name: Kimlik
-- name: Müşteri
-- name: Etkinlik
-- name: Yükleme
-- name: Dosya
-- name: Misafir
-- name: Çift
-- name: Ödeme
-- name: Yönetici
+  - name: Sistem
+  - name: Kimlik
+  - name: Müşteri
+  - name: Etkinlik
+  - name: Yükleme
+  - name: Dosya
+  - name: Misafir
+  - name: Çift
+  - name: Ödeme
+  - name: Yönetici
 paths:
   /api/health:
     get:
       tags:
-      - Sistem
+        - Sistem
       summary: Basit sağlık kontrolü (Docker/Kubernetes probe)
       operationId: get_api_health
       x-requirements: EXT-01
@@ -38,7 +39,7 @@ paths:
   /api/metrics:
     get:
       tags:
-      - Sistem
+        - Sistem
       summary: Prometheus metrikleri (text/plain)
       operationId: get_api_metrics
       x-requirements: EXT-01
@@ -49,7 +50,7 @@ paths:
   /api/openapi.json:
     get:
       tags:
-      - Sistem
+        - Sistem
       summary: Bu API tanımı (JSON)
       operationId: get_api_openapi_json
       x-requirements: NFR-14
@@ -60,7 +61,7 @@ paths:
   /api/docs:
     get:
       tags:
-      - Sistem
+        - Sistem
       summary: Swagger UI belge sayfası
       operationId: get_api_docs
       x-requirements: NFR-14
@@ -71,18 +72,25 @@ paths:
   /api/meta/engineering:
     get:
       tags:
-      - Sistem
-      summary: Gereksinimler, durum makineleri, olaylar, mimari
+        - Sistem
+      summary: 'Yalnız yönetici: gereksinimler, durum makineleri, olaylar, mimari'
       operationId: get_api_meta_engineering
       x-requirements: NFR-14
-      security: []
+      security: &id001
+        - bearerAuth: []
       responses:
         '200':
           description: Başarılı
+        '401':
+          description: Oturum gerekli / hatalı kimlik
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /api/meta/health:
     get:
       tags:
-      - Sistem
+        - Sistem
       summary: Bileşen bazında sağlık ve gecikme
       operationId: get_api_meta_health
       x-requirements: EXT-01
@@ -97,7 +105,7 @@ paths:
   /api/auth/register:
     post:
       tags:
-      - Kimlik
+        - Kimlik
       summary: Fotoğrafçı kaydı
       operationId: post_api_auth_register
       x-requirements: FR-01
@@ -130,7 +138,7 @@ paths:
   /api/auth/login:
     post:
       tags:
-      - Kimlik
+        - Kimlik
       summary: Giriş (15 dakikada 10 hatalı deneme sınırı)
       operationId: post_api_auth_login
       x-requirements: FR-01, NFR-09
@@ -169,12 +177,11 @@ paths:
   /api/auth/me:
     get:
       tags:
-      - Kimlik
+        - Kimlik
       summary: Oturumdaki kullanıcı, plan ve depolama kullanımı
       operationId: get_api_auth_me
       x-requirements: FR-01
-      security: &id001
-      - bearerAuth: []
+      security: *id001
       responses:
         '200':
           description: Başarılı
@@ -187,7 +194,7 @@ paths:
   /api/auth/plans:
     get:
       tags:
-      - Kimlik
+        - Kimlik
       summary: Aktif abonelik planları
       operationId: get_api_auth_plans
       x-requirements: FR-10
@@ -204,7 +211,7 @@ paths:
   /api/auth/me/plan:
     put:
       tags:
-      - Kimlik
+        - Kimlik
       summary: Plan değiştir
       operationId: put_api_auth_me_plan
       x-requirements: FR-10
@@ -243,7 +250,7 @@ paths:
   /api/customer/register:
     post:
       tags:
-      - Müşteri
+        - Müşteri
       summary: Müşteri hesabı aç (gelin & damat)
       operationId: post_api_customer_register
       x-requirements: FR-25
@@ -276,7 +283,7 @@ paths:
   /api/customer/login:
     post:
       tags:
-      - Müşteri
+        - Müşteri
       summary: Müşteri girişi (stüdyodan ayrı sayfa; 15 dakikada 10 hatalı deneme)
       operationId: post_api_customer_login
       x-requirements: FR-25, NFR-09
@@ -315,7 +322,7 @@ paths:
   /api/customer/me:
     get:
       tags:
-      - Müşteri
+        - Müşteri
       summary: Müşteri bilgisi ve bağlı galeriler
       operationId: get_api_customer_me
       x-requirements: FR-25, FR-26
@@ -331,7 +338,7 @@ paths:
                 $ref: '#/components/schemas/Error'
     delete:
       tags:
-      - Müşteri
+        - Müşteri
       summary: Müşteri hesabını ve galeri bağlantılarını sil (KVKK)
       operationId: delete_api_customer_me
       x-requirements: FR-25, NFR-10
@@ -352,7 +359,7 @@ paths:
   /api/customer/galleries:
     post:
       tags:
-      - Müşteri
+        - Müşteri
       summary: Etkinlik kodu + galeri şifresiyle galeriyi hesaba bağla
       operationId: post_api_customer_galleries
       x-requirements: FR-26
@@ -387,16 +394,16 @@ paths:
   /api/customer/galleries/{slug}:
     delete:
       tags:
-      - Müşteri
+        - Müşteri
       summary: Galeri bağlantısını kaldır
       operationId: delete_api_customer_galleries_slug
       x-requirements: FR-26
       parameters:
-      - name: slug
-        in: path
-        required: true
-        schema:
-          type: string
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
       security: *id001
       responses:
         '200':
@@ -414,16 +421,16 @@ paths:
   /api/customer/galleries/{slug}/open:
     post:
       tags:
-      - Müşteri
+        - Müşteri
       summary: Bağlı galeriyi şifresiz aç (çift belirteci döner)
       operationId: post_api_customer_galleries_slug_open
       x-requirements: FR-26, FR-11
       parameters:
-      - name: slug
-        in: path
-        required: true
-        schema:
-          type: string
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
       security: *id001
       responses:
         '200':
@@ -443,7 +450,7 @@ paths:
   /api/events:
     get:
       tags:
-      - Etkinlik
+        - Etkinlik
       summary: Fotoğrafçının etkinlikleri
       operationId: get_api_events
       x-requirements: FR-02
@@ -459,7 +466,7 @@ paths:
                 $ref: '#/components/schemas/Error'
     post:
       tags:
-      - Etkinlik
+        - Etkinlik
       summary: Etkinlik oluştur
       operationId: post_api_events
       x-requirements: FR-02
@@ -492,16 +499,16 @@ paths:
   /api/events/{eventId}:
     get:
       tags:
-      - Etkinlik
+        - Etkinlik
       summary: Etkinlik ayrıntısı ve istatistikler
       operationId: get_api_events_eventId
       x-requirements: FR-02
       parameters:
-      - name: eventId
-        in: path
-        required: true
-        schema:
-          type: string
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            type: string
       security: *id001
       responses:
         '200':
@@ -524,16 +531,16 @@ paths:
                 $ref: '#/components/schemas/Error'
     patch:
       tags:
-      - Etkinlik
+        - Etkinlik
       summary: Etkinliği güncelle; durum geçişi durum diyagramına uymazsa 409
       operationId: patch_api_events_eventId
       x-requirements: FR-02
       parameters:
-      - name: eventId
-        in: path
-        required: true
-        schema:
-          type: string
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            type: string
       security: *id001
       requestBody:
         required: true
@@ -574,16 +581,16 @@ paths:
                 $ref: '#/components/schemas/Error'
     delete:
       tags:
-      - Etkinlik
+        - Etkinlik
       summary: Etkinliği ve tüm dosyalarını sil (KVKK)
       operationId: delete_api_events_eventId
       x-requirements: FR-02, NFR-10
       parameters:
-      - name: eventId
-        in: path
-        required: true
-        schema:
-          type: string
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            type: string
       security: *id001
       responses:
         '200':
@@ -607,16 +614,16 @@ paths:
   /api/events/{eventId}/rotate-upload-token:
     post:
       tags:
-      - Etkinlik
+        - Etkinlik
       summary: Canlı yükleyici anahtarını yenile
       operationId: post_api_events_eventId_rotate_upload_token
       x-requirements: FR-05
       parameters:
-      - name: eventId
-        in: path
-        required: true
-        schema:
-          type: string
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            type: string
       security: *id001
       responses:
         '200':
@@ -636,16 +643,16 @@ paths:
   /api/events/{eventId}/photos:
     get:
       tags:
-      - Etkinlik
+        - Etkinlik
       summary: Fotoğraflar ve işlem durumları
       operationId: get_api_events_eventId_photos
       x-requirements: FR-03
       parameters:
-      - name: eventId
-        in: path
-        required: true
-        schema:
-          type: string
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            type: string
       security: *id001
       responses:
         '200':
@@ -665,21 +672,21 @@ paths:
   /api/events/{eventId}/photos/{photoId}:
     delete:
       tags:
-      - Etkinlik
+        - Etkinlik
       summary: Fotoğraf sil
       operationId: delete_api_events_eventId_photos_photoId
       x-requirements: FR-02
       parameters:
-      - name: eventId
-        in: path
-        required: true
-        schema:
-          type: string
-      - name: photoId
-        in: path
-        required: true
-        schema:
-          type: string
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: photoId
+          in: path
+          required: true
+          schema:
+            type: string
       security: *id001
       responses:
         '200':
@@ -703,16 +710,16 @@ paths:
   /api/events/{eventId}/retakes:
     get:
       tags:
-      - Etkinlik
+        - Etkinlik
       summary: Tekrar çekim istekleri
       operationId: get_api_events_eventId_retakes
       x-requirements: FR-07
       parameters:
-      - name: eventId
-        in: path
-        required: true
-        schema:
-          type: string
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            type: string
       security: *id001
       responses:
         '200':
@@ -732,21 +739,21 @@ paths:
   /api/events/{eventId}/retakes/{id}:
     patch:
       tags:
-      - Etkinlik
+        - Etkinlik
       summary: İsteği çekildi / açık işaretle
       operationId: patch_api_events_eventId_retakes_id
       x-requirements: FR-07
       parameters:
-      - name: eventId
-        in: path
-        required: true
-        schema:
-          type: string
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: string
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
       security: *id001
       requestBody:
         required: true
@@ -782,16 +789,16 @@ paths:
   /api/events/{eventId}/orders:
     get:
       tags:
-      - Etkinlik
+        - Etkinlik
       summary: Siparişler ve net kazanç
       operationId: get_api_events_eventId_orders
       x-requirements: FR-08
       parameters:
-      - name: eventId
-        in: path
-        required: true
-        schema:
-          type: string
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            type: string
       security: *id001
       responses:
         '200':
@@ -811,16 +818,16 @@ paths:
   /api/events/{eventId}/album:
     get:
       tags:
-      - Etkinlik
+        - Etkinlik
       summary: Çiftin albüm seçimi
       operationId: get_api_events_eventId_album
       x-requirements: FR-09
       parameters:
-      - name: eventId
-        in: path
-        required: true
-        schema:
-          type: string
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            type: string
       security: *id001
       responses:
         '200':
@@ -840,16 +847,16 @@ paths:
   /api/events/{eventId}/album.csv:
     get:
       tags:
-      - Etkinlik
+        - Etkinlik
       summary: Albüm seçimi CSV
       operationId: get_api_events_eventId_album_csv
       x-requirements: FR-09
       parameters:
-      - name: eventId
-        in: path
-        required: true
-        schema:
-          type: string
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            type: string
       security: *id001
       responses:
         '200':
@@ -869,16 +876,16 @@ paths:
   /api/events/{eventId}/album/unlock:
     post:
       tags:
-      - Etkinlik
+        - Etkinlik
       summary: Onaylı albüm kilidini aç
       operationId: post_api_events_eventId_album_unlock
       x-requirements: FR-14
       parameters:
-      - name: eventId
-        in: path
-        required: true
-        schema:
-          type: string
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            type: string
       security: *id001
       responses:
         '200':
@@ -902,16 +909,16 @@ paths:
   /api/events/{eventId}/live:
     get:
       tags:
-      - Etkinlik
+        - Etkinlik
       summary: Canlı bildirimler (Server-Sent Events, ?token=)
       operationId: get_api_events_eventId_live
       x-requirements: FR-07
       parameters:
-      - name: eventId
-        in: path
-        required: true
-        schema:
-          type: string
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            type: string
       security: []
       responses:
         '200':
@@ -931,13 +938,13 @@ paths:
   /api/upload/photos:
     post:
       tags:
-      - Yükleme
+        - Yükleme
       summary: Fotoğraf kayıtları ve imzalı PUT adresleri (kota kontrolü)
       operationId: post_api_upload_photos
       x-requirements: FR-03
       security: &id002
-      - bearerAuth: []
-      - uploadToken: []
+        - bearerAuth: []
+        - uploadToken: []
       requestBody:
         required: true
         content:
@@ -974,16 +981,16 @@ paths:
   /api/upload/photos/{photoId}/urls:
     post:
       tags:
-      - Yükleme
+        - Yükleme
       summary: Süresi dolan imzalı adresleri yenile
       operationId: post_api_upload_photos_photoId_urls
       x-requirements: FR-05
       parameters:
-      - name: photoId
-        in: path
-        required: true
-        schema:
-          type: string
+        - name: photoId
+          in: path
+          required: true
+          schema:
+            type: string
       security: *id002
       responses:
         '200':
@@ -1003,16 +1010,16 @@ paths:
   /api/upload/photos/{photoId}/complete:
     post:
       tags:
-      - Yükleme
+        - Yükleme
       summary: Önizleme / orijinal yüklendi bildirimi; işleme kuyruğa girer
       operationId: post_api_upload_photos_photoId_complete
       x-requirements: FR-03, FR-04
       parameters:
-      - name: photoId
-        in: path
-        required: true
-        schema:
-          type: string
+        - name: photoId
+          in: path
+          required: true
+          schema:
+            type: string
       security: *id002
       requestBody:
         required: true
@@ -1054,16 +1061,16 @@ paths:
   /api/files/{key}:
     put:
       tags:
-      - Dosya
+        - Dosya
       summary: Yerel depolamaya imzalı yükleme (yalnız geliştirme)
       operationId: put_api_files_key
       x-requirements: NFR-08
       parameters:
-      - name: key
-        in: path
-        required: true
-        schema:
-          type: string
+        - name: key
+          in: path
+          required: true
+          schema:
+            type: string
       security: []
       responses:
         '200':
@@ -1076,16 +1083,16 @@ paths:
                 $ref: '#/components/schemas/Error'
     get:
       tags:
-      - Dosya
+        - Dosya
       summary: Yerel depolamadan imzalı okuma (yalnız geliştirme)
       operationId: get_api_files_key
       x-requirements: NFR-08
       parameters:
-      - name: key
-        in: path
-        required: true
-        schema:
-          type: string
+        - name: key
+          in: path
+          required: true
+          schema:
+            type: string
       security: []
       responses:
         '200':
@@ -1105,16 +1112,16 @@ paths:
   /api/g/{slug}:
     get:
       tags:
-      - Misafir
+        - Misafir
       summary: Etkinlik sayfası bilgisi
       operationId: get_api_g_slug
       x-requirements: FR-16
       parameters:
-      - name: slug
-        in: path
-        required: true
-        schema:
-          type: string
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
       security: []
       responses:
         '200':
@@ -1128,16 +1135,16 @@ paths:
   /api/g/{slug}/selfie:
     post:
       tags:
-      - Misafir
+        - Misafir
       summary: Açık rıza + selfie ile fotoğraf arama (multipart)
       operationId: post_api_g_slug_selfie
       x-requirements: FR-17, FR-22, NFR-09
       parameters:
-      - name: slug
-        in: path
-        required: true
-        schema:
-          type: string
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
       security: []
       requestBody:
         required: true
@@ -1181,18 +1188,18 @@ paths:
   /api/g/{slug}/me:
     get:
       tags:
-      - Misafir
+        - Misafir
       summary: Kayıtlı yüz vektörüyle yeniden arama
       operationId: get_api_g_slug_me
       x-requirements: FR-17
       parameters:
-      - name: slug
-        in: path
-        required: true
-        schema:
-          type: string
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
       security: &id003
-      - guestToken: []
+        - guestToken: []
       responses:
         '200':
           description: Başarılı
@@ -1210,16 +1217,16 @@ paths:
                 $ref: '#/components/schemas/Error'
     patch:
       tags:
-      - Misafir
+        - Misafir
       summary: Masa numarasını güncelle
       operationId: patch_api_g_slug_me
       x-requirements: FR-19
       parameters:
-      - name: slug
-        in: path
-        required: true
-        schema:
-          type: string
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
       security: *id003
       requestBody:
         required: true
@@ -1248,16 +1255,16 @@ paths:
                 $ref: '#/components/schemas/Error'
     delete:
       tags:
-      - Misafir
+        - Misafir
       summary: Yüz verimi sil (KVKK)
       operationId: delete_api_g_slug_me
       x-requirements: FR-23
       parameters:
-      - name: slug
-        in: path
-        required: true
-        schema:
-          type: string
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
       security: *id003
       responses:
         '200':
@@ -1281,16 +1288,16 @@ paths:
   /api/g/{slug}/retake:
     post:
       tags:
-      - Misafir
+        - Misafir
       summary: Tekrar çekim isteği
       operationId: post_api_g_slug_retake
       x-requirements: FR-19
       parameters:
-      - name: slug
-        in: path
-        required: true
-        schema:
-          type: string
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
       security: *id003
       requestBody:
         required: true
@@ -1326,16 +1333,16 @@ paths:
   /api/g/{slug}/checkout:
     post:
       tags:
-      - Misafir
+        - Misafir
       summary: Sepet / paket satın alma başlat
       operationId: post_api_g_slug_checkout
       x-requirements: FR-20
       parameters:
-      - name: slug
-        in: path
-        required: true
-        schema:
-          type: string
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
       security: *id003
       requestBody:
         required: true
@@ -1371,21 +1378,21 @@ paths:
   /api/g/{slug}/orders/{orderId}:
     get:
       tags:
-      - Misafir
+        - Misafir
       summary: Sipariş durumu ve indirme bağlantıları (?key=)
       operationId: get_api_g_slug_orders_orderId
       x-requirements: FR-21
       parameters:
-      - name: slug
-        in: path
-        required: true
-        schema:
-          type: string
-      - name: orderId
-        in: path
-        required: true
-        schema:
-          type: string
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            type: string
       security: []
       responses:
         '200':
@@ -1399,16 +1406,16 @@ paths:
   /api/c/{slug}:
     get:
       tags:
-      - Çift
+        - Çift
       summary: Galeri bilgisi
       operationId: get_api_c_slug
       x-requirements: FR-11
       parameters:
-      - name: slug
-        in: path
-        required: true
-        schema:
-          type: string
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
       security: []
       responses:
         '200':
@@ -1422,16 +1429,16 @@ paths:
   /api/c/{slug}/login:
     post:
       tags:
-      - Çift
+        - Çift
       summary: Galeri şifresiyle giriş (15 dakikada 15 deneme)
       operationId: post_api_c_slug_login
       x-requirements: FR-11, NFR-09
       parameters:
-      - name: slug
-        in: path
-        required: true
-        schema:
-          type: string
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
       security: []
       requestBody:
         required: true
@@ -1463,16 +1470,16 @@ paths:
   /api/c/{slug}/photos:
     get:
       tags:
-      - Çift
+        - Çift
       summary: Filigransız tüm fotoğraflar ve albüm durumu
       operationId: get_api_c_slug_photos
       x-requirements: FR-12
       parameters:
-      - name: slug
-        in: path
-        required: true
-        schema:
-          type: string
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
       security: *id001
       responses:
         '200':
@@ -1492,21 +1499,21 @@ paths:
   /api/c/{slug}/album/{photoId}:
     put:
       tags:
-      - Çift
+        - Çift
       summary: Albüme ekle (sınır kontrolü)
       operationId: put_api_c_slug_album_photoId
       x-requirements: FR-13
       parameters:
-      - name: slug
-        in: path
-        required: true
-        schema:
-          type: string
-      - name: photoId
-        in: path
-        required: true
-        schema:
-          type: string
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: photoId
+          in: path
+          required: true
+          schema:
+            type: string
       security: *id001
       responses:
         '200':
@@ -1535,21 +1542,21 @@ paths:
                 $ref: '#/components/schemas/Error'
     delete:
       tags:
-      - Çift
+        - Çift
       summary: Albümden çıkar
       operationId: delete_api_c_slug_album_photoId
       x-requirements: FR-13
       parameters:
-      - name: slug
-        in: path
-        required: true
-        schema:
-          type: string
-      - name: photoId
-        in: path
-        required: true
-        schema:
-          type: string
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: photoId
+          in: path
+          required: true
+          schema:
+            type: string
       security: *id001
       responses:
         '200':
@@ -1573,16 +1580,16 @@ paths:
   /api/c/{slug}/album/confirm:
     post:
       tags:
-      - Çift
+        - Çift
       summary: Seçimi onayla ve kilitle
       operationId: post_api_c_slug_album_confirm
       x-requirements: FR-14
       parameters:
-      - name: slug
-        in: path
-        required: true
-        schema:
-          type: string
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
       security: *id001
       responses:
         '200':
@@ -1606,16 +1613,16 @@ paths:
   /api/c/{slug}/downloads:
     post:
       tags:
-      - Çift
+        - Çift
       summary: Zip hazırlama işi başlat (202)
       operationId: post_api_c_slug_downloads
       x-requirements: FR-15
       parameters:
-      - name: slug
-        in: path
-        required: true
-        schema:
-          type: string
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
       security: *id001
       requestBody:
         required: true
@@ -1641,21 +1648,21 @@ paths:
   /api/c/{slug}/downloads/{id}:
     get:
       tags:
-      - Çift
+        - Çift
       summary: Zip durumu ve bağlantısı
       operationId: get_api_c_slug_downloads_id
       x-requirements: FR-15
       parameters:
-      - name: slug
-        in: path
-        required: true
-        schema:
-          type: string
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: string
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
       security: *id001
       responses:
         '200':
@@ -1675,21 +1682,21 @@ paths:
   /api/c/{slug}/photos/{photoId}/download:
     get:
       tags:
-      - Çift
+        - Çift
       summary: Tek fotoğraf indirme bağlantısı
       operationId: get_api_c_slug_photos_photoId_download
       x-requirements: FR-12
       parameters:
-      - name: slug
-        in: path
-        required: true
-        schema:
-          type: string
-      - name: photoId
-        in: path
-        required: true
-        schema:
-          type: string
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: photoId
+          in: path
+          required: true
+          schema:
+            type: string
       security: *id001
       responses:
         '200':
@@ -1709,7 +1716,7 @@ paths:
   /api/payments/iyzico/callback:
     post:
       tags:
-      - Ödeme
+        - Ödeme
       summary: 'iyzico dönüşü: sonuç tekrar sorgulanır, imza ve tutar doğrulanır (303)'
       operationId: post_api_payments_iyzico_callback
       x-requirements: FR-20
@@ -1732,16 +1739,16 @@ paths:
   /api/payments/mock/pay/{orderId}:
     get:
       tags:
-      - Ödeme
+        - Ödeme
       summary: Test ödeme sayfası (yalnız mock modu)
       operationId: get_api_payments_mock_pay_orderId
       x-requirements: FR-20
       parameters:
-      - name: orderId
-        in: path
-        required: true
-        schema:
-          type: string
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            type: string
       security: []
       responses:
         '200':
@@ -1755,7 +1762,7 @@ paths:
   /api/payments/mock/callback:
     post:
       tags:
-      - Ödeme
+        - Ödeme
       summary: Test ödeme sonucu (yalnız mock modu)
       operationId: post_api_payments_mock_callback
       x-requirements: FR-20
@@ -1772,7 +1779,7 @@ paths:
   /api/admin/stats:
     get:
       tags:
-      - Yönetici
+        - Yönetici
       summary: Platform istatistikleri
       operationId: get_api_admin_stats
       x-requirements: FR-10
@@ -1789,7 +1796,7 @@ paths:
   /api/admin/users:
     get:
       tags:
-      - Yönetici
+        - Yönetici
       summary: Kullanıcılar
       operationId: get_api_admin_users
       x-requirements: FR-10
@@ -1806,16 +1813,16 @@ paths:
   /api/admin/users/{id}:
     patch:
       tags:
-      - Yönetici
+        - Yönetici
       summary: Rol / plan / şifre değiştir
       operationId: patch_api_admin_users_id
       x-requirements: FR-10
       parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: string
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
       security: *id001
       requestBody:
         required: true
@@ -1850,16 +1857,16 @@ paths:
                 $ref: '#/components/schemas/Error'
     delete:
       tags:
-      - Yönetici
+        - Yönetici
       summary: Kullanıcıyı ve dosyalarını sil
       operationId: delete_api_admin_users_id
       x-requirements: FR-10
       parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: string
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
       security: *id001
       responses:
         '200':
@@ -1889,7 +1896,7 @@ paths:
   /api/admin/plans:
     get:
       tags:
-      - Yönetici
+        - Yönetici
       summary: Planlar
       operationId: get_api_admin_plans
       x-requirements: FR-10
@@ -1905,7 +1912,7 @@ paths:
                 $ref: '#/components/schemas/Error'
     post:
       tags:
-      - Yönetici
+        - Yönetici
       summary: Plan oluştur
       operationId: post_api_admin_plans
       x-requirements: FR-10
@@ -1940,16 +1947,16 @@ paths:
   /api/admin/plans/{id}:
     put:
       tags:
-      - Yönetici
+        - Yönetici
       summary: Plan güncelle
       operationId: put_api_admin_plans_id
       x-requirements: FR-10
       parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: string
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
       security: *id001
       requestBody:
         required: true
@@ -1980,16 +1987,16 @@ paths:
                 $ref: '#/components/schemas/Error'
     delete:
       tags:
-      - Yönetici
+        - Yönetici
       summary: Plan sil (kullanımdaysa 409)
       operationId: delete_api_admin_plans_id
       x-requirements: FR-10
       parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: string
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
       security: *id001
       responses:
         '200':
@@ -2037,7 +2044,7 @@ components:
           items:
             type: object
       required:
-      - error
+        - error
     Ok:
       type: object
       properties:
@@ -2051,13 +2058,13 @@ components:
         storage:
           type: string
           enum:
-          - local
-          - s3
+            - local
+            - s3
         payments:
           type: string
           enum:
-          - mock
-          - iyzico
+            - mock
+            - iyzico
     ComponentHealth:
       type: object
       properties:
@@ -2100,10 +2107,10 @@ components:
           type: string
           maxLength: 20
       required:
-      - email
-      - password
-      - name
-      - studioName
+        - email
+        - password
+        - name
+        - studioName
     LoginInput:
       type: object
       properties:
@@ -2113,8 +2120,8 @@ components:
         password:
           type: string
       required:
-      - email
-      - password
+        - email
+        - password
     AuthResult:
       type: object
       properties:
@@ -2134,8 +2141,8 @@ components:
             role:
               type: string
               enum:
-              - photographer
-              - admin
+                - photographer
+                - admin
             studioName:
               type: string
             planId:
@@ -2146,7 +2153,7 @@ components:
         planId:
           type: integer
       required:
-      - planId
+        - planId
     CustomerRegisterInput:
       type: object
       properties:
@@ -2164,9 +2171,9 @@ components:
           type: string
           maxLength: 20
       required:
-      - email
-      - password
-      - name
+        - email
+        - password
+        - name
     CustomerAuthResult:
       type: object
       properties:
@@ -2186,7 +2193,7 @@ components:
             role:
               type: string
               enum:
-              - customer
+                - customer
     LinkGalleryInput:
       type: object
       properties:
@@ -2196,15 +2203,15 @@ components:
         password:
           type: string
       required:
-      - code
-      - password
+        - code
+        - password
     EventStatus:
       type: string
       enum:
-      - draft
-      - live
-      - delivered
-      - archived
+        - draft
+        - live
+        - delivered
+        - archived
       description: 'Geçişler: draft<->live, live<->delivered, delivered<->archived'
     EventInput:
       type: object
@@ -2240,7 +2247,7 @@ components:
         status:
           $ref: '#/components/schemas/EventStatus'
       required:
-      - title
+        - title
     EventResult:
       type: object
       properties:
@@ -2272,10 +2279,10 @@ components:
         status:
           type: string
           enum:
-          - open
-          - done
+            - open
+            - done
       required:
-      - status
+        - status
     UploadInput:
       type: object
       properties:
@@ -2296,19 +2303,19 @@ components:
               size:
                 type: integer
             required:
-            - filename
+              - filename
       required:
-      - files
+        - files
     UploadComplete:
       type: object
       properties:
         part:
           type: string
           enum:
-          - preview
-          - original
+            - preview
+            - original
       required:
-      - part
+        - part
     SelfieInput:
       type: object
       properties:
@@ -2318,13 +2325,13 @@ components:
         consent:
           type: string
           enum:
-          - 'true'
+            - 'true'
         tableNo:
           type: string
           maxLength: 10
       required:
-      - selfie
-      - consent
+        - selfie
+        - consent
     TableNo:
       type: object
       properties:
@@ -2368,12 +2375,12 @@ components:
             phone:
               type: string
           required:
-          - name
-          - surname
-          - email
-          - phone
+            - name
+            - surname
+            - email
+            - phone
       required:
-      - buyer
+        - buyer
     CheckoutResult:
       type: object
       properties:
@@ -2387,33 +2394,33 @@ components:
         provider:
           type: string
           enum:
-          - mock
-          - iyzico
+            - mock
+            - iyzico
     PasswordInput:
       type: object
       properties:
         password:
           type: string
       required:
-      - password
+        - password
     DownloadInput:
       type: object
       properties:
         kind:
           type: string
           enum:
-          - all
-          - album
+            - all
+            - album
       required:
-      - kind
+        - kind
     UserPatch:
       type: object
       properties:
         role:
           type: string
           enum:
-          - photographer
-          - admin
+            - photographer
+            - admin
         planId:
           type: integer
           nullable: true
@@ -2434,6 +2441,6 @@ components:
         isActive:
           type: boolean
       required:
-      - name
-      - storageQuotaGb
-      - monthlyPrice
+        - name
+        - storageQuotaGb
+        - monthlyPrice

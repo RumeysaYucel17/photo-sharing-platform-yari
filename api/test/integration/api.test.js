@@ -124,8 +124,13 @@ describe('etkinlikler', () => {
 });
 
 describe('mühendislik görünümü', () => {
-  it('GET /api/meta/engineering gereksinim, durum makinesi ve olay kataloğunu döner', async () => {
-    const res = await request(app).get('/api/meta/engineering');
+  it('GET /api/meta/engineering oturumsuz ve fotoğrafçı için kapalıdır (yalnız yönetici)', async () => {
+    expect((await request(app).get('/api/meta/engineering')).status).toBe(401);
+    expect((await request(app).get('/api/meta/engineering').set('Authorization', `Bearer ${token}`)).status).toBe(401);
+  });
+  it('GET /api/meta/engineering yöneticiye gereksinim, durum makinesi ve olay kataloğunu döner', async () => {
+    const login = await request(app).post('/api/auth/login').send({ email: adminEmail, password: 'yonetici123' });
+    const res = await request(app).get('/api/meta/engineering').set('Authorization', `Bearer ${login.body.token}`);
     expect(res.status).toBe(200);
     expect(res.body.requirements.items.length).toBeGreaterThan(30);
     expect(Object.keys(res.body.stateMachines)).toContain('event');

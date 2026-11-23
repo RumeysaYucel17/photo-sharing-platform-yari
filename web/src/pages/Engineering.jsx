@@ -1,11 +1,11 @@
 /**
- * /muhendislik - Yazılım Mühendisliği ders konularının sistemdeki CANLI karşılığı.
+ * /admin/muhendislik (yalnız yönetici) - Yazılım Mühendisliği ders konularının sistemdeki CANLI karşılığı.
  * Bütün veriler API'den gelir (GET /api/meta/engineering, /api/meta/health); yani burada
  * görülen durum diyagramları ve izlenebilirlik matrisi, kodun kullandığı tanımların kendisidir.
  */
 import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { api } from '../api.js';
+import { Link, useNavigate } from 'react-router-dom';
+import { api, auth, papi } from '../api.js';
 import { ErrorBox, Spinner, Topbar, TourButton, useLoad } from '../components/ui.jsx';
 import { useTour } from '../tour.js';
 
@@ -428,19 +428,24 @@ const TOUR = [
 
 export default function Engineering() {
   const [tab, setTab] = useState('health');
-  const meta = useLoad(() => api('/meta/engineering'), []);
+  const nav = useNavigate();
+  // Yalnızca yönetici: belirteç yoksa ya da yönetici değilse stüdyo girişine yönlendir
+  const meta = useLoad(() => papi('/meta/engineering'), []);
+  useEffect(() => {
+    if (!auth.token || meta.error?.status === 401 || meta.error?.status === 403) nav('/studyo/giris');
+  }, [meta.error, nav]);
   const d = meta.data;
   const active = useMemo(() => TABS.find((t) => t[0] === tab), [tab]);
   const startTour = useTour('engineering', TOUR);
   return (
     <>
       <Topbar>
-        <Link className="btn ghost sm" to="/">
-          Ana sayfa
+        <Link className="btn ghost sm" to="/admin">
+          Yönetici paneli
         </Link>
       </Topbar>
       <div className="container page">
-        <span className="badge dark">Yazılım Mühendisliği dersi</span>
+        <span className="badge dark">Yönetici · Yazılım Mühendisliği dersi</span>
         <h1 className="serif" style={{ marginTop: 12 }}>
           Mühendislik görünümü
         </h1>

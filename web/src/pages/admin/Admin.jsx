@@ -272,6 +272,11 @@ const TOUR = [
     text: 'Stüdyo hesaplarının rolünü ve planını değiştirin, gerekirse silin.',
   },
   {
+    element: '[data-tour="admin-engineering"]',
+    title: 'Mühendislik görünümü',
+    text: 'Yalnızca yöneticiye açık: ders konularının (gereksinimler, UML, mimari, CI/CD) sistemdeki canlı karşılığı.',
+  },
+  {
     element: '[data-tour="admin-plans"]',
     title: 'Abonelik planları',
     text: 'Depolama kotası ve aylık ücretle plan ekleyin; kullanılan plan silinemez, pasif yapılır.',
@@ -291,6 +296,9 @@ export default function Admin() {
     <>
       <Topbar>
         <span className="badge dark">Yönetici</span>
+        <Link className="btn ghost sm" to="/admin/muhendislik" data-tour="admin-engineering">
+          Mühendislik görünümü
+        </Link>
         <button
           className="btn sm"
           onClick={() => {

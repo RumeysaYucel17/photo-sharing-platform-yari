@@ -27,12 +27,6 @@ const TOUR = [
     text: 'Misafir QR kodu okutur, selfie çeker ve yalnızca kendi fotoğraflarını görür; hesap açması gerekmez.',
     side: 'top',
   },
-  {
-    element: '[data-tour="engineering-link"]',
-    title: 'Mühendislik görünümü',
-    text: 'Yazılım Mühendisliği dersinin konularının bu sistemdeki canlı karşılığı.',
-    side: 'top',
-  },
 ];
 
 export default function Landing() {
@@ -120,14 +114,6 @@ export default function Landing() {
             <li>Filigranlı önizlemeleri görür, seçer, iyzico ile öder ve temiz halini indirir.</li>
           </ol>
         </section>
-
-        <p className="small muted" style={{ textAlign: 'center', marginBottom: 40 }}>
-          Yazılım Mühendisliği dönem projesi ·{' '}
-          <Link to="/muhendislik" data-tour="engineering-link">
-            Mühendislik görünümü
-          </Link>{' '}
-          (gereksinimler, UML, mimari, CI/CD)
-        </p>
       </div>
       <TourButton onClick={startTour} />
     </>
