@@ -19,6 +19,16 @@ Bilgisayarda [Docker Desktop](https://www.docker.com/products/docker-desktop/) k
 - Ödeme bu modda test sayfasıyla yapılır, kart gerekmez.
 - Durdurmak için: `docker compose down`
 
+## Canlıya alma (ücretsiz, GitHub Student Developer Pack)
+
+Azure for Students ya da DigitalOcean kredisiyle açılan bir Ubuntu sunucuda tek komut:
+
+```bash
+sudo bash scripts/server-setup.sh <alan-adı> <yönetici-e-postası>
+```
+
+Adım adım anlatım ve `git push` ile otomatik dağıtım ayarı: [docs/DEPLOY.md](docs/DEPLOY.md)
+
 ## Bilgisayara kurmadan çalıştırma (GitHub Codespaces)
 
 [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/RumeysaYucel17/photo-sharing-platform)
