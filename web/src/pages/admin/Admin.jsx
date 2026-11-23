@@ -136,7 +136,7 @@ function PlanForm({ plan, onClose, onSaved }) {
   const [v, setV] = useState({
     name: plan?.name || '',
     storageQuotaGb: plan?.storageQuotaGb ?? 100,
-    monthlyPrice: plan?.monthlyPrice ?? 499,
+    monthlyPrice: plan?.monthlyPrice ?? 749,
     isActive: plan?.isActive ?? true,
   });
   const [err, setErr] = useState(null);

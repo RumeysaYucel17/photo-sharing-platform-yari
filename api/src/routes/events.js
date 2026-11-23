@@ -113,7 +113,7 @@ r.post('/', async (req, res) => {
       await uniqueSlug(b.title),
       b.eventDate || null,
       b.venue || null,
-      b.pricePerPhotoTl ?? 50,
+      b.pricePerPhotoTl ?? 150,
       b.bundlePriceTl ?? null,
       b.couplePassword ? await bcrypt.hash(b.couplePassword, 10) : null,
       b.albumLimit ?? 60,

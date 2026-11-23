@@ -11,7 +11,7 @@ export function EventForm({ initial = {}, onSubmit, submitText = 'Kaydet' }) {
     title: initial.title || '',
     eventDate: initial.eventDate ? String(initial.eventDate).slice(0, 10) : '',
     venue: initial.venue || '',
-    pricePerPhotoTl: initial.pricePerPhotoTl ?? 50,
+    pricePerPhotoTl: initial.pricePerPhotoTl ?? 150,
     bundlePriceTl: initial.bundlePriceTl ?? '',
     couplePassword: '',
     albumLimit: initial.albumLimit ?? 60,

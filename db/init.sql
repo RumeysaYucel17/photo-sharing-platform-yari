@@ -35,7 +35,7 @@ CREATE TABLE IF NOT EXISTS events (
   event_date           DATE,
   venue                VARCHAR(200),
   status               VARCHAR(20)   NOT NULL DEFAULT 'live' CHECK (status IN ('draft', 'live', 'delivered', 'archived')),
-  price_per_photo      NUMERIC(10,2) NOT NULL DEFAULT 50 CHECK (price_per_photo >= 0),
+  price_per_photo      NUMERIC(10,2) NOT NULL DEFAULT 150 CHECK (price_per_photo >= 0),
   bundle_price         NUMERIC(10,2) CHECK (bundle_price >= 0),
   couple_password_hash VARCHAR(100),
   album_limit          INT           NOT NULL DEFAULT 60 CHECK (album_limit > 0),
@@ -192,7 +192,7 @@ CREATE INDEX IF NOT EXISTS customer_events_event_idx ON customer_events(event_id
 
 -- Başlangıç planları
 INSERT INTO subscription_plans (name, storage_quota_gb, monthly_price) VALUES
-  ('Başlangıç', 100, 499.00),
-  ('Profesyonel', 500, 999.00),
-  ('Stüdyo', 2000, 1999.00)
+  ('Başlangıç', 100, 749.00),
+  ('Profesyonel', 500, 1499.00),
+  ('Stüdyo', 2000, 2999.00)
 ON CONFLICT (name) DO NOTHING;
