@@ -531,7 +531,7 @@ export default function Landing() {
         <div className="lp-container lp-footer-in">
           <Logo />
           <div className="small muted">
-            Anıkare, anı kaçmaz. · Yazılım Mühendisliği dönem projesi · Sivas Bilim ve Teknoloji Üniversitesi
+            © {new Date().getFullYear()} Anıkare · Harun Can Eliaçık ve Rümeysa Yücel. Tüm hakları saklıdır.
             <br />
             Tanıtım fotoğrafları:{' '}
             <a href="https://unsplash.com/license" target="_blank" rel="noreferrer">
