@@ -84,20 +84,11 @@ function useReveal() {
 
 // ---------------------------------------------------------------- canlı telefon: fotoğraflar sırayla düşer
 // Görseller Unsplash Lisansı ile ücretsiz kullanılabilen tanıtım fotoğraflarıdır (https://unsplash.com/license).
-// Gerçek müşteri fotoğrafı değildir.
-const ph = (id, w = 600) => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${w}&q=70`;
-const P = {
-  couple: '1519741497674-611481863552',
-  kiss: '1583939003579-730e3918a45a',
-  dance: '1648154164366-d067faecdc51',
-  toast: '1527529482837-4698179dc6ce',
-  hands: '1519741196428-6a2175fa2557',
-  walk: '1600164913117-2125c1f60b01',
-  camera: '1611550287705-7ff8b459c8eb',
-  table: '1511795409834-ef04bbd61622',
-  glasses: '1519225421980-715cb0215aed',
-  room: '1503525443530-339273ca8a86',
-};
+// Gerçek müşteri fotoğrafı değildir; kaynak listesi: public/img/landing/KAYNAKLAR.md
+const ph = (name) => `/img/landing/${name}.webp`;
+const P = Object.fromEntries(
+  ['couple', 'kiss', 'dance', 'toast', 'hands', 'walk', 'camera', 'table', 'glasses', 'room'].map((n) => [n, n]),
+);
 const SHOTS = [P.kiss, P.couple, P.toast, P.dance, P.hands, P.walk];
 function LivePhone() {
   const [count, setCount] = useState(2);
@@ -132,7 +123,7 @@ function LivePhone() {
           <div className="lp-grid">
             {SHOTS.map((id, i) => (
               <div key={id} className={`lp-shot ${i < count ? 'on' : ''}`} style={{ transitionDelay: `${i * 40}ms` }}>
-                <img src={ph(id, 300)} alt="" loading="lazy" />
+                <img src={ph(id)} alt="" loading="lazy" />
                 <span className="lp-wm">ÖNİZLEME</span>
                 {i === count - 1 && <span className="lp-new">Yeni</span>}
               </div>
@@ -358,7 +349,7 @@ export default function Landing() {
       {/* ------------------------------------------------ masadaki QR kart */}
       <section className="lp-section">
         <div className="lp-container lp-qr-in">
-          <div className="lp-qr-scene lp-reveal" style={{ backgroundImage: `url(${ph(P.table, 1200)})` }}>
+          <div className="lp-qr-scene lp-reveal" style={{ backgroundImage: `url(${ph(P.table)})` }}>
             <div className="lp-tent" aria-label="Örnek QR masa kartı">
               <span className="lp-tent-kicker">Ayşe &amp; Mehmet · 14.06</span>
               <div className="lp-tent-qr">
@@ -399,7 +390,7 @@ export default function Landing() {
           <div className="lp-gallery">
             {[P.couple, P.dance, P.glasses, P.kiss, P.room, P.toast].map((id, i) => (
               <figure key={id} className={`lp-gal lp-reveal g${i}`} style={{ transitionDelay: `${(i % 3) * 80}ms` }}>
-                <img src={ph(id, 700)} alt="" loading="lazy" />
+                <img src={ph(id)} alt="" loading="lazy" />
                 <span className="lp-wm big">ÖNİZLEME</span>
                 <figcaption>
                   <span>#{1042 + i * 7}</span>
@@ -426,7 +417,7 @@ export default function Landing() {
             </div>
           </div>
           <div className="lp-aud-card lp-reveal" key={aud}>
-            <img className="lp-aud-img" src={ph(a.img, 900)} alt="" loading="lazy" />
+            <img className="lp-aud-img" src={ph(a.img)} alt="" loading="lazy" />
             <h3>{a.title}</h3>
             <ul>
               {a.points.map((p) => (
