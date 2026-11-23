@@ -4,9 +4,11 @@ import { auth } from '../api.js';
 
 export function Logo() {
   return (
-    <Link to="/" className="logo">
+    <Link to="/" className="logo" aria-label="Anıkare ana sayfa">
       <i />
-      Fotoğraf Paylaşım Platformu
+      <span>
+        Anı<em>kare</em>
+      </span>
     </Link>
   );
 }

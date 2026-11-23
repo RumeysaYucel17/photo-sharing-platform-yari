@@ -8,8 +8,8 @@ import './landing.css';
 
 const TOUR = [
   {
-    title: 'Fotoğraf Paylaşım Platformu',
-    text: 'Düğünde çekilen fotoğraflar saniyeler içinde misafirlere ulaşır; sonra gelin ve damada galeri olarak teslim edilir. Kısa bir tur yapalım.',
+    title: 'Anıkare',
+    text: 'Anıkare ile düğünde çekilen fotoğraflar saniyeler içinde misafirlere ulaşır; sonra gelin ve damada galeri olarak teslim edilir. Kısa bir tur yapalım.',
   },
   {
     element: '[data-tour="studio-login"]',
@@ -531,7 +531,7 @@ export default function Landing() {
         <div className="lp-container lp-footer-in">
           <Logo />
           <div className="small muted">
-            Yazılım Mühendisliği dönem projesi · Sivas Bilim ve Teknoloji Üniversitesi
+            Anıkare, anı kaçmaz. · Yazılım Mühendisliği dönem projesi · Sivas Bilim ve Teknoloji Üniversitesi
             <br />
             Tanıtım fotoğrafları:{' '}
             <a href="https://unsplash.com/license" target="_blank" rel="noreferrer">

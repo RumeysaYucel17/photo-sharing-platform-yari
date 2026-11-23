@@ -49,7 +49,7 @@ function notify(text) {
   beep();
   navigator.vibrate?.([200, 100, 200]);
   if ('Notification' in window && Notification.permission === 'granted' && document.hidden) {
-    new Notification('Fotoğraf Paylaşım Platformu', { body: text, tag: text });
+    new Notification('Anıkare', { body: text, tag: text });
   }
 }
 

@@ -52,7 +52,7 @@ export async function derivatives(preview, studioName) {
   // EXIF yönünü uygula ki tüm türevler doğru dönsün
   const base = await sharp(preview).rotate().toBuffer({ resolveWithObject: true });
   const { width, height } = base.info;
-  const text = `ÖNİZLEME · ${studioName || 'Photo Sharing Platform'}  `;
+  const text = `ÖNİZLEME · ${studioName || 'Anıkare'}  `;
   const [thumb, wm, wmThumb, faceInput] = await Promise.all([
     sharp(base.data).resize(SIZES.thumb, SIZES.thumb, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 74 }).toBuffer(),
     watermarked(base.data, SIZES.watermark, 80, text),

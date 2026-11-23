@@ -288,6 +288,14 @@ input[type='checkbox'] {
   display: grid;
   place-items: center;
 }
+.logo span {
+  letter-spacing: -0.01em;
+}
+.logo em {
+  font-style: italic;
+  font-weight: 500;
+  color: var(--gold);
+}
 .logo i::after {
   content: '';
   width: 12px;
