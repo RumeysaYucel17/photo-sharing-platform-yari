@@ -154,7 +154,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       # Dosya sistemi, Dockerfile ve Kubernetes yapılandırma hataları (rapor olarak)
       - name: Trivy taraması
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.35.0
         with:
           scan-type: fs
           scanners: vuln,misconfig,secret
