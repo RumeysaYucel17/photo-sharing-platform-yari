@@ -61,6 +61,16 @@ if [ ! -f .env ]; then
   # Cloudflare R2 ve iyzico sandbox anahtarları eklenince bu iki satırı s3 / iyzico yapın.
   set_env STORAGE_DRIVER local
   set_env PAYMENT_PROVIDER mock
+  # iyzico anahtarları ortam değişkeni olarak verildiyse gerçek ödeme sayfası kullanılır:
+  #   sudo IYZICO_API_KEY=... IYZICO_SECRET_KEY=... bash scripts/server-setup.sh <alan-adı>
+  # (canlı anahtarda IYZICO_BASE_URL=https://api.iyzipay.com de verin; yoksa sandbox kullanılır)
+  if [ -n "${IYZICO_API_KEY:-}" ] && [ -n "${IYZICO_SECRET_KEY:-}" ]; then
+    set_env PAYMENT_PROVIDER iyzico
+    for k in IYZICO_API_KEY IYZICO_SECRET_KEY IYZICO_BASE_URL; do
+      v="${!k:-}"; [ -z "$v" ] && continue
+      grep -q "^$k=" .env && set_env "$k" "$v" || echo "$k=$v" >> .env
+    done
+  fi
   chmod 600 .env
 else
   echo "    .env zaten var, değiştirilmedi."

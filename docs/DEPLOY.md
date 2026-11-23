@@ -11,6 +11,39 @@ servisi ve Caddy'den oluşur. Bu yüzden 512 MB RAM'li ücretsiz katmanlar yetme
 
 Kredinin uzun gitmesi için sunucuyu kullanılmadığı dönemlerde portaldan **durdurun (deallocate)**.
 
+## 0. Kalıcı ve ücretsiz: Oracle Cloud "Always Free" + kendi alan adı
+
+Kredi bitmeden süresiz çalışan seçenek. Adres hiç değişmez.
+
+1. <https://www.oracle.com/cloud/free/> → hesap açın (kimlik doğrulama için kart ister, ücret alınmaz).
+   Ana bölge olarak **Frankfurt** ya da **Amsterdam** seçin.
+2. **Compute → Instances → Create**: görüntü **Ubuntu 24.04**, şekil **VM.Standard.A1.Flex**
+   (4 OCPU, 24 GB RAM; Always Free sınırı içinde). SSH anahtarınızı yükleyin.
+3. **Networking → VCN → Security List**: 80 ve 443 TCP girişlerini (0.0.0.0/0) ekleyin.
+   Ubuntu imajı ayrıca iptables ile kapatır; sunucuda bir kez:
+   `sudo iptables -I INPUT -p tcp -m multiport --dports 80,443 -j ACCEPT && sudo netfilter-persistent save`
+4. Alan adı (Student Pack → Namecheap ücretsiz `.me`, ya da satın alınan `.com`): DNS'te **A kaydı** →
+   sunucunun genel IP'si (`@` ve `www`).
+5. Kurulum: aşağıdaki **3. adım** (alan adınızla). HTTPS sertifikasını Caddy kendisi alır.
+
+### Ödemeler (iyzico)
+
+| Aşama | Ne yapılır | Para |
+|---|---|---|
+| Test | <https://sandbox-merchant.iyzipay.com> → ücretsiz hesap → **Ayarlar → API anahtarları** | Gerçek para yok; test kartı `5528790000000008`, 12/30, 123 |
+| Canlı | <https://www.iyzico.com> → üye işyeri başvurusu (şirket/şahıs şirketi, vergi levhası, şirket IBAN'ı) | Ödemeler iyzico hesabına düşer, kesinti sonrası IBAN'a aktarılır |
+
+Anahtarlar kurulumda verilebilir:
+
+```bash
+sudo IYZICO_API_KEY=sandbox-... IYZICO_SECRET_KEY=sandbox-... bash scripts/server-setup.sh alanadi.me
+```
+
+Kurulumdan sonra eklemek için `.env` içinde `PAYMENT_PROVIDER=iyzico` ile anahtarları yazıp
+`docker compose up -d api worker` çalıştırın. Canlıya geçerken canlı anahtarları ve
+`IYZICO_BASE_URL=https://api.iyzipay.com` değerini girin. Geri dönüş (callback) adresi `PUBLIC_URL`
+üzerinden otomatik oluşur.
+
 ## 1. Öğrenci paketi
 
 1. <https://education.github.com/pack> → okul e-postasıyla başvurun. Onay birkaç saat ile birkaç gün sürebilir.
