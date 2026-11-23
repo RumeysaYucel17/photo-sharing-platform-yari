@@ -1,0 +1,14 @@
+# Gitleaks yapılandırması (CI'daki gizli bilgi taraması)
+# Varsayılan kurallar aynen geçerlidir; yalnızca bilerek depoda tutulan, sahte değerli
+# ÖRNEK dosyalar taramadan çıkarılır. Gerçek .env dosyası depoya hiç eklenmez (.gitignore).
+title = "photo-sharing-platform"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Örnek ortam ve Kubernetes Secret dosyalarındaki sahte değerler"
+paths = [
+  '''(^|/)\.env(\.local)?\.example$''',
+  '''(^|/)k8s/secret\.example\.yaml$''',
+]
