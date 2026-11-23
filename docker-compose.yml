@@ -127,6 +127,19 @@ services:
     depends_on:
       api: { condition: service_healthy }
 
+  # İsteğe bağlı: özel alan adı için Cloudflare Tunnel (ücretsiz). Sunucuda port açmadan, Codespaces'te de çalışır.
+  #   CLOUDFLARE_TUNNEL_TOKEN=... docker compose --profile tunnel up -d
+  # Cloudflare panelinde tünelin "Public hostname" hedefi: http://caddy:80
+  tunnel:
+    image: cloudflare/cloudflared:2026.10.7
+    profiles: ["tunnel"]
+    restart: unless-stopped
+    command: ["tunnel", "--no-autoupdate", "run"]
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
+    depends_on:
+      - caddy
+
 volumes:
   pgdata:
   redisdata:

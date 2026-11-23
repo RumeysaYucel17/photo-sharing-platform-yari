@@ -29,6 +29,8 @@ sudo bash scripts/server-setup.sh <alan-adı> <yönetici-e-postası>
 
 Adım adım anlatım ve `git push` ile otomatik dağıtım ayarı: [docs/DEPLOY.md](docs/DEPLOY.md)
 
+Ücretsiz özel alan adı (öğrenci paketi + Cloudflare Tunnel, Codespaces ile çalışır): [docs/DOMAIN.md](docs/DOMAIN.md)
+
 ## Bilgisayara kurmadan çalıştırma (GitHub Codespaces)
 
 [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/RumeysaYucel17/photo-sharing-platform)

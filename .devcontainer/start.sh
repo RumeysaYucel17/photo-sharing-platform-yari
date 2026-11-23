@@ -7,18 +7,28 @@ URL="http://localhost"
 if [ -n "$CODESPACE_NAME" ]; then
   URL="https://${CODESPACE_NAME}-80.${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN}"
 fi
+# Özel alan adı: Codespaces "secret" olarak PUBLIC_DOMAIN ve CLOUDFLARE_TUNNEL_TOKEN tanımlıysa
+# site o alan adından yayınlanır (bkz. docs/DOMAIN.md). QR kodları ve bağlantılar da bu adresi kullanır.
+if [ -n "${PUBLIC_DOMAIN:-}" ]; then
+  URL="https://${PUBLIC_DOMAIN}"
+fi
 
 if [ ! -f .env ]; then
   cp .env.local.example .env
-  sed -i "s#^PUBLIC_URL=.*#PUBLIC_URL=${URL}#; s#^API_PUBLIC_URL=.*#API_PUBLIC_URL=${URL}#" .env
   sed -i "s|^JWT_SECRET=.*|JWT_SECRET=$(openssl rand -hex 32)|" .env
 fi
+# Adres her açılışta güncellenir (alan adı sonradan eklenirse de geçerli olsun)
+sed -i "s#^PUBLIC_URL=.*#PUBLIC_URL=${URL}#; s#^API_PUBLIC_URL=.*#API_PUBLIC_URL=${URL}#" .env
 
 # Docker servisinin açılmasını bekle
 for _ in $(seq 1 30); do docker info >/dev/null 2>&1 && break; sleep 2; done
 
 echo "Sistem derleniyor ve başlatılıyor (ilk seferde 10-15 dakika sürebilir)..."
 docker compose up -d --build
+if [ -n "${CLOUDFLARE_TUNNEL_TOKEN:-}" ]; then
+  echo "Cloudflare Tunnel başlatılıyor (${PUBLIC_DOMAIN:-alan adı})..."
+  docker compose --profile tunnel up -d tunnel
+fi
 
 for _ in $(seq 1 180); do
   curl -fsS http://localhost/api/health >/dev/null 2>&1 && break
