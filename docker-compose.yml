@@ -140,6 +140,17 @@ services:
     depends_on:
       - caddy
 
+  # Hesap ve alan adı gerektirmeyen geçici tünel: https://<rastgele>.trycloudflare.com
+  # Codespaces adresindeki GitHub uyarı sayfası olmadan, normal bir site gibi açılır.
+  # Adres tünel her yeniden başladığında değişir; kalıcı adres için yukarıdaki "tunnel" kullanılır.
+  quicktunnel:
+    image: cloudflare/cloudflared:2026.10.7
+    profiles: ["quicktunnel"]
+    restart: unless-stopped
+    command: ["tunnel", "--no-autoupdate", "--url", "http://caddy:80"]
+    depends_on:
+      - caddy
+
 volumes:
   pgdata:
   redisdata:

@@ -28,6 +28,25 @@ docker compose up -d --build
 if [ -n "${CLOUDFLARE_TUNNEL_TOKEN:-}" ]; then
   echo "Cloudflare Tunnel başlatılıyor (${PUBLIC_DOMAIN:-alan adı})..."
   docker compose --profile tunnel up -d tunnel
+elif [ -n "$CODESPACE_NAME" ] && [ "${QUICK_TUNNEL:-1}" != "0" ]; then
+  # Alan adı yoksa: GitHub uyarı sayfası olmadan açılan geçici adres (trycloudflare.com)
+  echo "Geçici genel adres alınıyor (Cloudflare Quick Tunnel)..."
+  docker compose --profile quicktunnel up -d --force-recreate quicktunnel
+  QURL=""
+  for _ in $(seq 1 60); do
+    QURL=$(docker compose logs quicktunnel 2>/dev/null | grep -o 'https://[a-z0-9-]*\.trycloudflare\.com' | tail -1 || true)
+    [ -n "$QURL" ] && break
+    sleep 2
+  done
+  if [ -n "$QURL" ]; then
+    URL="$QURL"
+    # QR kodları, bağlantılar ve imzalı dosya adresleri bu adresi kullansın
+    sed -i "s#^PUBLIC_URL=.*#PUBLIC_URL=${URL}#; s#^API_PUBLIC_URL=.*#API_PUBLIC_URL=${URL}#" .env
+    docker compose up -d api worker
+    echo "$URL" > .public-url
+  else
+    echo "Geçici tünel adresi alınamadı; Codespaces adresi kullanılacak."
+  fi
 fi
 
 for _ in $(seq 1 180); do
