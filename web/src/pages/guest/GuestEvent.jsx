@@ -16,11 +16,11 @@ function ConsentText({ ev }) {
       <p style={{ margin: '6px 0' }}>
         Çekeceğiniz selfie, yalnızca bu etkinlikte içinde bulunduğunuz fotoğrafları bulmak için yüz izine (sayısal bir vektör) dönüştürülür.{' '}
         <b>Selfie’niz kaydedilmez.</b> Yüz iziniz yalnızca bu etkinlik için kullanılır, başka bir amaçla işlenmez ve üçüncü kişilerle
-        paylaşılmaz. Yüz iziniz en geç {ev.expiresAt ? <b>{dateTr(ev.expiresAt)}</b> : 'galeri kapandığında'} tarihinde ya da sayfanın
-        altındaki “Yüz verimi sil” bağlantısıyla dilediğiniz an silinir. Yüz izi biyometrik, yani özel nitelikli kişisel veridir (KVKK m.6)
-        ve yalnızca açık rızanızla işlenir; rıza vermezseniz fotoğraflarınızı fotoğrafçıdan doğrudan isteyebilirsiniz. Veri sorumlusu:{' '}
-        {ev.seller?.title || ev.studioName}. Anıkare, veriyi fotoğrafçı adına işleyen veri işleyendir. KVKK m.11 kapsamındaki haklarınız
-        için fotoğrafçınıza başvurabilirsiniz. 18 yaşından küçükseniz bu adımı velinizle birlikte yapın.{' '}
+        paylaşılmaz. Yüz iziniz en geç {ev.faceExpiresAt ? <b>{dateTr(ev.faceExpiresAt)}</b> : 'etkinlikten 90 gün sonra'} tarihinde ya da
+        sayfanın altındaki “Yüz verimi sil” bağlantısıyla dilediğiniz an silinir. Yüz izi biyometrik, yani özel nitelikli kişisel veridir
+        (KVKK m.6) ve yalnızca açık rızanızla işlenir; rıza vermezseniz fotoğraflarınızı fotoğrafçıdan doğrudan isteyebilirsiniz. Veri
+        sorumlusu: {ev.seller?.title || ev.studioName}. Anıkare, veriyi fotoğrafçı adına işleyen veri işleyendir. KVKK m.11 kapsamındaki
+        haklarınız için fotoğrafçınıza başvurabilirsiniz. 18 yaşından küçükseniz bu adımı velinizle birlikte yapın.{' '}
         <a href="/yasal/misafir" target="_blank" rel="noreferrer">
           Aydınlatma metninin tamamı
         </a>
@@ -195,6 +195,17 @@ export default function GuestEvent() {
       <div className="guest">
         {header}
         <div className="alert info">Bu etkinlikte fotoğraf arama şu an kapalı.</div>
+      </div>
+    );
+
+  if (ev.faceSearchOpen === false)
+    return (
+      <div className="guest">
+        {header}
+        <div className="alert info">
+          Bu etkinlikte selfie ile arama süresi doldu; misafirlerin yüz verileri KVKK gereği silindi. Satın aldığınız fotoğraflar sipariş
+          sayfanızda duruyor. Diğer fotoğraflar için fotoğrafçınıza ({ev.seller?.title || ev.studioName}) başvurabilirsiniz.
+        </div>
       </div>
     );
 

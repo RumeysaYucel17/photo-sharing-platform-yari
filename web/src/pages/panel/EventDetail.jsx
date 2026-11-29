@@ -456,7 +456,18 @@ function SettingsTab({ ev, onSaved }) {
         <div className="card stack">
           <h3 className="serif">KVKK ve silme</h3>
           <p className="small muted" style={{ margin: 0 }}>
-            Galeri, fotoğraflar ve tüm yüz verileri <b>{dateTr(ev.expiresAt)}</b> tarihinde otomatik silinir. Selfie’ler hiç saklanmaz.
+            Misafirlerin yüz verileri{' '}
+            {ev.facesPurgedAt ? (
+              <>
+                <b>{dateTr(ev.facesPurgedAt)}</b> tarihinde silindi; yüzle arama kapalı.
+              </>
+            ) : (
+              <>
+                <b>{dateTr(ev.faceExpiresAt)}</b> tarihinde otomatik silinir.
+              </>
+            )}{' '}
+            Galeri ve fotoğraflar <b>{dateTr(ev.expiresAt)}</b> tarihinde silinir (süreyi etkinlik bilgilerinden değiştirebilirsiniz).
+            Selfie’ler hiç saklanmaz.
           </p>
           <button
             className="btn danger"

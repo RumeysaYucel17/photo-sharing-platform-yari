@@ -174,8 +174,9 @@ function Misafir() {
       </p>
       <h2>Saklama ve silme</h2>
       <p>
-        Yüz iziniz yalnızca etkinlik galerisi açık kaldığı sürece tutulur ve galerinin süresi dolunca otomatik silinir. Misafir sayfasının
-        altındaki "Yüz verimi sil" bağlantısıyla rızanızı istediğiniz an geri alabilirsiniz; yüz iziniz aynı anda silinir.
+        Yüz iziniz etkinlik tarihinden en geç 90 gün sonra otomatik silinir; galeri daha uzun açık kalsa bile yüz iziniz tutulmaya devam
+        etmez. Fotoğrafların kendisi, fotoğrafçının seçtiği galeri süresi boyunca (en fazla 2 yıl) saklanır. Misafir sayfasının altındaki
+        "Yüz verimi sil" bağlantısıyla rızanızı istediğiniz an geri alabilirsiniz; yüz iziniz aynı anda silinir.
       </p>
       <h2>Haklarınız</h2>
       <p>

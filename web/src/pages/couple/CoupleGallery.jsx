@@ -221,6 +221,12 @@ export default function CoupleGallery() {
         </div>
       </div>
 
+      {data.event.expiresAt && (
+        <p className="small muted" style={{ margin: '14px 0 0' }}>
+          Galeri <b>{dateTr(data.event.expiresAt)}</b> tarihine kadar açık; sonra fotoğraflar silinir.{' '}
+          {new Date(data.event.expiresAt) - Date.now() < 30 * 864e5 && <b>Süre dolmadan “Tümünü indir” ile bilgisayarınıza alın.</b>}
+        </p>
+      )}
       <div className="row" style={{ margin: '14px 0' }} data-tour="downloads">
         <button className="btn sm" onClick={() => download('all')} disabled={dl?.status === 'pending'}>
           Tümünü indir (zip)

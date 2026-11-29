@@ -15,6 +15,6 @@ data:
   PAYMENT_PROVIDER: offline
   IYZICO_BASE_URL: https://sandbox-api.iyzipay.com
   PLATFORM_FEE_PERCENT: "15"
-  GALLERY_RETENTION_DAYS: "90"
+  FACE_RETENTION_DAYS: "90"
   FACE_BACKEND: insightface
   WORKER_CONCURRENCY: "2"

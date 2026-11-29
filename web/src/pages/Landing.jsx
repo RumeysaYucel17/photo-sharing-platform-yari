@@ -190,7 +190,11 @@ const FAQ = [
   ['Misafirlerin uygulama indirmesi gerekiyor mu?', 'Hayır. Masadaki QR kod tarayıcıda açılır; selfie de tarayıcıdan çekilir.'],
   [
     'Selfie ve yüz verisi ne oluyor?',
-    'Selfie hiçbir yere kaydedilmez, yalnızca bellekte işlenir. Yüz izi açık rızayla ve yalnızca o etkinlik için tutulur; misafir istediği an silebilir, galerinin süresi dolunca kendiliğinden silinir.',
+    'Selfie hiçbir yere kaydedilmez, yalnızca bellekte işlenir. Yüz izi açık rızayla ve yalnızca o etkinlik için tutulur; misafir istediği an silebilir, etkinlikten en geç 90 gün sonra kendiliğinden silinir.',
+  ],
+  [
+    'Fotoğraflar ne kadar saklanır?',
+    'Süreyi fotoğrafçı her etkinlik için seçer: 3 ay, 6 ay, 1 yıl ya da 2 yıl. Bu süre boyunca çift galeriye girip fotoğrafları görür ve hepsini tek seferde indirebilir. Misafirlerin yüz verileri ise galeri açık kalsa da 90 günde silinir.',
   ],
   [
     'Ödemeyi kim alıyor?',

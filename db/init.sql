@@ -208,6 +208,22 @@ ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_method VARCHAR(10) NOT NULL 
 -- Doğrudan ödeme talimatı (IBAN, alıcı adı vb.); misafire sipariş sayfasında gösterilir
 ALTER TABLE users ADD COLUMN IF NOT EXISTS seller_pay_note VARCHAR(300);
 
+-- Saklama iki aşamalı (KVKK ölçülülük):
+--   face_expires_at : misafir yüz izleri ve oturumları bu tarihte silinir (etkinlikten 90 gün sonra)
+--   expires_at      : galeri ve fotoğraflar bu tarihte silinir (fotoğrafçının seçtiği 3/6/12/24 ay)
+ALTER TABLE events ADD COLUMN IF NOT EXISTS face_expires_at TIMESTAMPTZ;
+ALTER TABLE events ADD COLUMN IF NOT EXISTS faces_purged_at TIMESTAMPTZ;
+ALTER TABLE events ADD COLUMN IF NOT EXISTS gallery_months  INT;
+-- Eski etkinlikler: yüz süresi eski tek süreyle aynı, galeri süresi 3 ay (eski 90 günün karşılığı)
+UPDATE events SET face_expires_at = expires_at WHERE face_expires_at IS NULL AND expires_at IS NOT NULL;
+UPDATE events SET gallery_months = 3 WHERE gallery_months IS NULL;
+ALTER TABLE events ALTER COLUMN gallery_months SET DEFAULT 12;
+ALTER TABLE events ALTER COLUMN gallery_months SET NOT NULL;
+DO $$ BEGIN
+  ALTER TABLE events ADD CONSTRAINT events_gallery_months_chk CHECK (gallery_months IN (3, 6, 12, 24));
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+CREATE INDEX IF NOT EXISTS events_face_expiry_idx ON events(face_expires_at) WHERE faces_purged_at IS NULL;
+
 -- Başlangıç planları
 INSERT INTO subscription_plans (name, storage_quota_gb, monthly_price) VALUES
   ('Başlangıç', 100, 749.00),

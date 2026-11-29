@@ -302,5 +302,5 @@ node index.js --sunucu https://fotopaylasim.example.com --anahtar <YÜKLEME_ANAH
 ## KVKK ve lisans notları
 
 - **Biyometrik veri:** Yüz izi özel nitelikli kişisel veridir. Selfie öncesinde açık rıza alınır, rıza zamanı ve metin sürümü `guest_sessions` tablosuna yazılır. Rıza metni şablondur; yayına almadan önce bir hukukçuya kontrol ettirilmelidir.
-- Selfie saklanmaz. Yüz izi etkinlik silindiğinde veya `GALLERY_RETENTION_DAYS` süresi dolduğunda silinir. Misafir "Yüz verimi sil" ile kendi verisini istediği an silebilir.
+- Selfie saklanmaz. Misafir yüz izi etkinlikten `FACE_RETENTION_DAYS` (90) gün sonra silinir; galeri ve fotoğraflar fotoğrafçının seçtiği 3/6/12/24 ay boyunca kalır. Misafir "Yüz verimi sil" ile kendi verisini istediği an silebilir.
 - **Model lisansı:** InsightFace'in hazır modelleri (buffalo_l) yalnızca ticari olmayan kullanım içindir. Ticari kullanımda `FACE_BACKEND=sface` (OpenCV YuNet + SFace, Apache-2.0) seçilmeli ve `FACE_MATCH_MAX_DISTANCE` eşiği yeniden ayarlanmalıdır.

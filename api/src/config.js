@@ -54,7 +54,11 @@ export const config = {
   },
 
   gallery: {
-    // Etkinlik tarihinden kaç gün sonra galeri + yüz verileri silinsin (KVKK)
-    retentionDays: Number(env.GALLERY_RETENTION_DAYS || 90),
+    // Etkinlik tarihinden kaç gün sonra misafir yüz izleri silinsin (KVKK, özel nitelikli veri).
+    // GALLERY_RETENTION_DAYS eski adıdır; geriye dönük uyumluluk için okunur.
+    faceRetentionDays: Number(env.FACE_RETENTION_DAYS || env.GALLERY_RETENTION_DAYS || 90),
+    // Galeri ve fotoğraflar: fotoğrafçı etkinlik başına seçer; varsayılan
+    defaultMonths: 12,
+    allowedMonths: [3, 6, 12, 24],
   },
 };

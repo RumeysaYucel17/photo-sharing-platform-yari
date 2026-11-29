@@ -1,4 +1,6 @@
-// FR-24 / NFR-10: süresi dolan etkinliklerin otomatik silinmesi (beyaz kutu, sahte veritabanı ile)
+// FR-24 / NFR-10: iki aşamalı saklama (beyaz kutu, sahte veritabanı ile)
+//   1) yüz verisi süresi dolan etkinlikte yalnızca yüz izleri ve misafir oturumları silinir
+//   2) galeri süresi dolan etkinlik dosyaları ve kaydıyla silinir
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const db = vi.hoisted(() => ({ many: vi.fn(), query: vi.fn() }));
@@ -11,20 +13,24 @@ vi.mock('../../src/lib/storage.js', () => ({
 
 const { purgeExpired } = await import('../../src/lib/maintenance.js');
 
+// İlk many() çağrısı yüz verisi süresi dolanları, ikincisi galeri süresi dolanları döner
+const due = ({ faces = [], galleries = [] } = {}) =>
+  db.many.mockImplementation(async (sql) => (sql.includes('faces_purged_at IS NULL') ? faces : galleries));
+
 beforeEach(() => {
   vi.clearAllMocks();
   db.query.mockResolvedValue({ rowCount: 0 });
+  due();
 });
 
 describe('purgeExpired (FR-24)', () => {
   it('yalnızca saklama süresi dolmuş etkinlikleri seçer', async () => {
-    db.many.mockResolvedValue([]);
     await purgeExpired({ log: () => {} });
-    expect(db.many.mock.calls[0][0]).toMatch(/expires_at IS NOT NULL AND expires_at < now\(\)/);
+    expect(db.many.mock.calls.some(([sql]) => /expires_at IS NOT NULL AND expires_at < now\(\)/.test(sql))).toBe(true);
   });
 
   it('her süresi dolan etkinlik için önce dosyaları, sonra kaydı siler', async () => {
-    db.many.mockResolvedValue([{ event_id: 'e1' }, { event_id: 'e2' }]);
+    due({ galleries: [{ event_id: 'e1' }, { event_id: 'e2' }] });
     const order = [];
     store.deletePrefix.mockImplementation(async (p) => order.push(`dosya ${p}`));
     db.query.mockImplementation(async (sql, params) => {
@@ -37,27 +43,46 @@ describe('purgeExpired (FR-24)', () => {
   });
 
   it('süresi dolan etkinlik yoksa hiçbir şey silinmez', async () => {
-    db.many.mockResolvedValue([]);
     const r = await purgeExpired({ log: () => {} });
     expect(r.purged).toBe(0);
     expect(store.deletePrefix).not.toHaveBeenCalled();
-    expect(db.query.mock.calls.some(([sql]) => sql.startsWith('DELETE'))).toBe(false);
+    expect(db.query.mock.calls.some(([sql]) => /DELETE/.test(sql))).toBe(false);
   });
 
   it('dosyalar silinemezse etkinlik kaydı da silinmez (yarım silme olmaz)', async () => {
-    db.many.mockResolvedValue([{ event_id: 'e1' }]);
+    due({ galleries: [{ event_id: 'e1' }] });
     store.deletePrefix.mockRejectedValue(new Error('R2 erişilemedi'));
     await expect(purgeExpired({ log: () => {} })).rejects.toThrow('R2 erişilemedi');
     expect(db.query.mock.calls.some(([sql]) => sql.startsWith('DELETE FROM events'))).toBe(false);
   });
 
   it('2 saatten eski tamamlanmamış ödeme ve siparişleri başarısız yapar', async () => {
-    db.many.mockResolvedValue([]);
     db.query.mockResolvedValueOnce({ rowCount: 3 }).mockResolvedValueOnce({ rowCount: 2 });
     const r = await purgeExpired({ log: () => {} });
     expect(r).toMatchObject({ failedPayments: 3, failedOrders: 2 });
     const sqls = db.query.mock.calls.map(([sql]) => sql);
     expect(sqls[0]).toMatch(/payments SET status = 'failure'.*interval '2 hours'/s);
     expect(sqls[1]).toMatch(/orders SET status = 'failed'.*interval '2 hours'/s);
+  });
+
+  it('yüz verisi süresi dolan etkinlikte yüz izleri ve oturumlar tek ifadede silinir, dosyalara dokunulmaz', async () => {
+    due({ faces: [{ event_id: 'e9' }] });
+    const r = await purgeExpired({ log: () => {} });
+    expect(r.facesPurged).toBe(1);
+    expect(r.purged).toBe(0);
+    const [sql, params] = db.query.mock.calls[0];
+    expect(sql).toMatch(/DELETE FROM faces WHERE event_id = \$1/);
+    expect(sql).toMatch(/DELETE FROM guest_sessions WHERE event_id = \$1/);
+    expect(sql).toMatch(/UPDATE events SET faces_purged_at = now\(\)/);
+    expect(params).toEqual(['e9']);
+    expect(store.deletePrefix).not.toHaveBeenCalled();
+    expect(db.query.mock.calls.some(([q]) => q.startsWith('DELETE FROM events'))).toBe(false);
+  });
+
+  it('yüz verisi sorgusu yalnızca silinmemiş ve galerisi hâlâ açık etkinlikleri seçer', async () => {
+    await purgeExpired({ log: () => {} });
+    const sql = db.many.mock.calls.map(([q]) => q).find((q) => q.includes('faces_purged_at IS NULL'));
+    expect(sql).toMatch(/face_expires_at < now\(\)/);
+    expect(sql).toMatch(/expires_at IS NULL OR expires_at >= now\(\)/);
   });
 });

@@ -16,6 +16,7 @@ export function EventForm({ initial = {}, onSubmit, submitText = 'Kaydet' }) {
     couplePassword: '',
     albumLimit: initial.albumLimit ?? 60,
     tableCount: initial.tableCount ?? 20,
+    galleryMonths: initial.galleryMonths ?? 12,
   });
   const [err, setErr] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -32,6 +33,7 @@ export function EventForm({ initial = {}, onSubmit, submitText = 'Kaydet' }) {
       bundlePriceTl: v.bundlePriceTl === '' ? null : Number(v.bundlePriceTl),
       albumLimit: Number(v.albumLimit),
       tableCount: Number(v.tableCount),
+      galleryMonths: Number(v.galleryMonths),
     };
     if (v.couplePassword) body.couplePassword = v.couplePassword;
     try {
@@ -79,6 +81,19 @@ export function EventForm({ initial = {}, onSubmit, submitText = 'Kaydet' }) {
           <input type="number" min="1" {...bind('albumLimit')} />
         </label>
       </div>
+      <label className="field">
+        <span>Fotoğraflar ne kadar saklansın?</span>
+        <select {...bind('galleryMonths')}>
+          <option value="3">3 ay</option>
+          <option value="6">6 ay</option>
+          <option value="12">1 yıl</option>
+          <option value="24">2 yıl</option>
+        </select>
+        <small className="muted">
+          Süre etkinlik tarihinden başlar ve kotanızdan düşer. Misafirlerin yüz verileri ise KVKK gereği 90 günde silinir; o tarihten sonra
+          misafirler selfie ile arama yapamaz, galeri çift için açık kalır.
+        </small>
+      </label>
       <label className="field">
         <span>Gelin & damat galeri şifresi {initial.hasCouplePassword && <em className="muted">(değiştirmek için yazın)</em>}</span>
         <input

@@ -67,7 +67,7 @@ r.get('/:slug/photos', requireCouple, async (req, res) => {
     });
   }
   res.json({
-    event: { title: e.title, eventDate: e.event_date, studioName: e.studio_name },
+    event: { title: e.title, eventDate: e.event_date, studioName: e.studio_name, expiresAt: e.expires_at },
     album: { limit: e.album_limit, confirmedAt: e.album_confirmed_at, count: rows.filter((p) => p.selected).length },
     photos,
   });

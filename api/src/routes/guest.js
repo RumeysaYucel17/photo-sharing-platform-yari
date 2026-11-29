@@ -28,6 +28,7 @@ const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 12 
 export const CONSENT_VERSION = 'v1';
 
 const offlineMode = () => config.payments.provider === 'offline';
+const faceSearchOpen = (e) => !e.faces_purged_at && !(e.face_expires_at && new Date(e.face_expires_at) < new Date());
 
 const selfieLimiter = rateLimit({
   windowMs: 10 * 60 * 1000,
@@ -89,6 +90,9 @@ r.get('/:slug', async (req, res) => {
       tableCount: e.table_count,
       photoCount: c.n,
       expiresAt: e.expires_at,
+      faceExpiresAt: e.face_expires_at,
+      // KVKK: yüz verisi süresi dolunca yüzle arama kapanır, galeri (çift için) açık kalabilir
+      faceSearchOpen: faceSearchOpen(e),
       consentVersion: CONSENT_VERSION,
       // Satıcı (fotoğrafçı) kimliği: ön bilgilendirme formunda gösterilmesi yasal zorunluluk
       seller: {
@@ -109,6 +113,12 @@ r.get('/:slug', async (req, res) => {
 r.post('/:slug/selfie', selfieLimiter, upload.single('selfie'), async (req, res) => {
   const e = await eventBySlug(req.params.slug);
   if (e.status === 'draft') throw new HttpError(403, 'Bu etkinlik henüz misafirlere açılmadı');
+  if (!faceSearchOpen(e)) {
+    throw new HttpError(
+      410,
+      'Bu etkinlikte yüzle arama süresi doldu; yüz verileri KVKK gereği silindi. Fotoğraflar için fotoğrafçınıza başvurun.',
+    );
+  }
   if (req.body.consent !== 'true') throw new HttpError(400, 'Devam etmek için açık rıza metnini onaylamanız gerekiyor');
   if (!req.file) throw new HttpError(400, 'Selfie bulunamadı');
 

@@ -28,6 +28,11 @@ const eventSchema = z.object({
   bundlePriceTl: tl.optional().nullable(),
   couplePassword: z.string().min(4).max(64).optional().nullable(),
   albumLimit: z.coerce.number().int().min(1).max(2000).optional(),
+  galleryMonths: z.coerce
+    .number()
+    .int()
+    .refine((m) => config.gallery.allowedMonths.includes(m), 'Saklama süresi 3, 6, 12 veya 24 ay olabilir')
+    .optional(),
   tableCount: z.coerce.number().int().min(1).max(300).optional(),
   status: z.enum(['draft', 'live', 'delivered', 'archived']).optional(),
 });
@@ -49,7 +54,10 @@ function publicEvent(e, stats = {}) {
     albumConfirmedAt: e.album_confirmed_at,
     tableCount: e.table_count,
     uploadToken: e.upload_token,
-    expiresAt: e.expires_at,
+    expiresAt: e.expires_at, // galeri ve fotoğraflar
+    galleryMonths: e.gallery_months,
+    faceExpiresAt: e.face_expires_at, // misafir yüz verileri
+    facesPurgedAt: e.faces_purged_at,
     guestUrl: `${config.publicUrl}/e/${e.slug}`,
     coupleUrl: `${config.publicUrl}/g/${e.slug}`,
     ...stats,
@@ -70,9 +78,17 @@ async function uniqueSlug(title) {
   return `${base}-${Date.now().toString(36)}`;
 }
 
-function expiryFor(eventDate) {
+/** Galeri ve fotoğrafların silineceği tarih: etkinlik tarihi + seçilen ay */
+export function expiryFor(eventDate, months = config.gallery.defaultMonths) {
   const d = eventDate ? new Date(eventDate) : new Date();
-  d.setDate(d.getDate() + config.gallery.retentionDays);
+  d.setMonth(d.getMonth() + months);
+  return d;
+}
+
+/** Misafir yüz verilerinin silineceği tarih: etkinlik tarihi + 90 gün (KVKK) */
+export function faceExpiryFor(eventDate) {
+  const d = eventDate ? new Date(eventDate) : new Date();
+  d.setDate(d.getDate() + config.gallery.faceRetentionDays);
   return d;
 }
 
@@ -105,8 +121,8 @@ r.post('/', async (req, res) => {
   const b = eventSchema.parse(req.body);
   const e = await one(
     `INSERT INTO events (photographer_id, title, slug, event_date, venue, price_per_photo, bundle_price,
-                         couple_password_hash, album_limit, table_count, upload_token, expires_at)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING *`,
+                         couple_password_hash, album_limit, table_count, upload_token, expires_at, gallery_months, face_expires_at)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING *`,
     [
       req.auth.sub,
       b.title,
@@ -119,7 +135,9 @@ r.post('/', async (req, res) => {
       b.albumLimit ?? 60,
       b.tableCount ?? 20,
       randomToken(24),
-      expiryFor(b.eventDate),
+      expiryFor(b.eventDate, b.galleryMonths ?? config.gallery.defaultMonths),
+      b.galleryMonths ?? config.gallery.defaultMonths,
+      faceExpiryFor(b.eventDate),
     ],
   );
   res.status(201).json({ event: publicEvent(e, await stats(e.event_id)) });
@@ -142,7 +160,13 @@ r.patch('/:eventId', async (req, res) => {
   if (b.title !== undefined) set('title', b.title);
   if (b.eventDate !== undefined) {
     set('event_date', b.eventDate);
-    set('expires_at', expiryFor(b.eventDate));
+    // Yüz verileri zaten silindiyse süre yeniden başlatılmaz
+    if (!e.faces_purged_at) set('face_expires_at', faceExpiryFor(b.eventDate));
+  }
+  if (b.galleryMonths !== undefined) set('gallery_months', b.galleryMonths);
+  if (b.eventDate !== undefined || b.galleryMonths !== undefined) {
+    const date = b.eventDate !== undefined ? b.eventDate : e.event_date;
+    set('expires_at', expiryFor(date, b.galleryMonths ?? e.gallery_months));
   }
   if (b.venue !== undefined) set('venue', b.venue);
   if (b.pricePerPhotoTl !== undefined) set('price_per_photo', b.pricePerPhotoTl);

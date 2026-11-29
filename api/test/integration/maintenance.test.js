@@ -10,10 +10,10 @@ import { purgeExpired } from '../../src/lib/maintenance.js';
 const stamp = Date.now();
 const vec = '[' + Array.from({ length: 512 }, (_, i) => (i === 0 ? 1 : 0)).join(',') + ']';
 
-async function makeEvent(userId, expiresSql) {
+async function makeEvent(userId, expiresSql, faceExpiresSql = 'NULL') {
   const { rows } = await pool.query(
-    `INSERT INTO events (photographer_id, title, slug, upload_token, expires_at)
-     VALUES ($1, 'Test', $2, $3, ${expiresSql}) RETURNING event_id`,
+    `INSERT INTO events (photographer_id, title, slug, upload_token, expires_at, face_expires_at)
+     VALUES ($1, 'Test', $2, $3, ${expiresSql}, ${faceExpiresSql}) RETURNING event_id`,
     [userId, `purge-${stamp}-${Math.random().toString(36).slice(2, 8)}`, `tok-${Math.random()}`],
   );
   const eventId = rows[0].event_id;
@@ -59,5 +59,16 @@ describe('süresi dolan galerilerin silinmesi (FR-24, NFR-10)', () => {
 
     expect((await pool.query('SELECT 1 FROM events WHERE event_id = $1', [active])).rowCount).toBe(1);
     for (const t of ['photos', 'faces', 'guest_sessions']) expect(await count(t, active), t).toBe(1);
+  });
+
+  it('yüz verisi süresi dolunca yüz izleri ve oturumlar silinir, fotoğraflar ve galeri kalır (NFR-10)', async () => {
+    const ev = await makeEvent(userId, `now() + interval '300 days'`, `now() - interval '1 hour'`);
+    const r = await purgeExpired({ log: () => {} });
+    expect(r.facesPurged).toBeGreaterThanOrEqual(1);
+    expect(await count('faces', ev)).toBe(0);
+    expect(await count('guest_sessions', ev)).toBe(0);
+    expect(await count('photos', ev)).toBe(1);
+    const row = await pool.query('SELECT faces_purged_at FROM events WHERE event_id = $1', [ev]);
+    expect(row.rows[0].faces_purged_at).not.toBeNull();
   });
 });

@@ -2387,6 +2387,10 @@ components:
           type: integer
           minimum: 1
           maximum: 300
+        galleryMonths:
+          type: integer
+          enum: [3, 6, 12, 24]
+          description: Galeri ve fotoğrafların saklanacağı süre (ay). Misafir yüz verileri ayrıca 90 günde silinir.
         status:
           $ref: '#/components/schemas/EventStatus'
       required:

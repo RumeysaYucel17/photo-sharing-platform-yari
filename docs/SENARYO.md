@@ -122,8 +122,11 @@ platform payı 0 ₺'dir ve düğme **Siparişi oluştur · 450 ₺** yazar. Son
    hesaplarına ekler, bütün fotoğrafları filigransız görür.
 2. Albüme basılacakları kalple seçer ve onaylarlar. Seçim kilitlenir, Selin bildirim alır ve listeyi indirir.
 3. **Tümünü indir** dediklerinde worker arka planda zip hazırlar.
-4. **Saklama süresi** (varsayılan 90 gün) dolunca bakım işi galeriyi, fotoğrafları ve bütün yüz vektörlerini
-   siler (KVKK, `api/src/lib/maintenance.js`). Satış kayıtları vergi mevzuatı gereği kalır.
+4. **Saklama iki aşamalıdır** (`api/src/lib/maintenance.js`, saatlik bakım işi):
+   - Etkinlikten **90 gün** sonra (`face_expires_at`) misafirlerin yüz vektörleri ve oturumları tek SQL ifadesiyle
+     silinir. Galeri açık kalır; misafir sayfası "yüzle arama süresi doldu" der, selfie ucu 410 döner.
+   - Selin'in etkinlikte seçtiği **3/6/12/24 ay** dolunca (`expires_at`) galeri, fotoğraflar ve kalan her şey
+     silinir. Son 30 günde çiftin galerisinde "süre dolmadan indirin" uyarısı çıkar. Satış kayıtları vergi mevzuatı gereği kalır.
 
 ## 7. Bellek (RAM) sorunu: nasıl çözdük, nasıl çözeceğiz
 
