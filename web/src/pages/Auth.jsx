@@ -49,6 +49,25 @@ function AuthSwitch({ who, mode }) {
   );
 }
 
+/** Kayıtta zorunlu onay: kutu önceden işaretli değildir (KVKK ve 6502 için ispat edilebilir onay) */
+function TermsCheck({ checked, onChange }) {
+  return (
+    <label className="check" data-tour="auth-terms">
+      <input type="checkbox" required checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      <span>
+        <Link to="/yasal/kullanim" target="_blank">
+          Kullanım koşullarını
+        </Link>{' '}
+        okudum ve kabul ediyorum. Kişisel verilerim{' '}
+        <Link to="/yasal/aydinlatma" target="_blank">
+          aydınlatma metnindeki
+        </Link>{' '}
+        amaçlarla işlenir.
+      </span>
+    </label>
+  );
+}
+
 function EmailPassword({ bind, newPassword = false }) {
   return (
     <>
@@ -162,8 +181,9 @@ export function StudioLogin() {
 export function StudioRegister() {
   const nav = useNavigate();
   const [v, bind] = useForm({ name: '', studioName: '', email: '', phone: '', password: '' });
+  const [terms, setTerms] = useState(false);
   const [submit, err, busy] = useSubmit(async () => {
-    const r = await api('/auth/register', { method: 'POST', body: v });
+    const r = await api('/auth/register', { method: 'POST', body: { ...v, acceptTerms: terms } });
     auth.token = r.token;
     nav('/panel');
   });
@@ -197,6 +217,7 @@ export function StudioRegister() {
         <input type="tel" placeholder="05xx xxx xx xx" {...bind('phone')} />
       </label>
       <EmailPassword bind={bind} newPassword />
+      <TermsCheck checked={terms} onChange={setTerms} />
     </AuthCard>
   );
 }
@@ -249,8 +270,9 @@ export function CustomerRegister() {
   const done = useAfterCustomerAuth();
   const [params] = useSearchParams();
   const [v, bind] = useForm({ name: '', email: '', phone: '', password: '' });
+  const [terms, setTerms] = useState(false);
   const [submit, err, busy] = useSubmit(async () => {
-    const r = await api('/customer/register', { method: 'POST', body: v });
+    const r = await api('/customer/register', { method: 'POST', body: { ...v, acceptTerms: terms } });
     done(r.token);
   });
   const kod = params.get('kod');
@@ -280,6 +302,7 @@ export function CustomerRegister() {
         </label>
       </div>
       <EmailPassword bind={bind} newPassword />
+      <TermsCheck checked={terms} onChange={setTerms} />
     </AuthCard>
   );
 }

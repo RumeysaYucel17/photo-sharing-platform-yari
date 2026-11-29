@@ -18,6 +18,7 @@ import { publish } from '../lib/redis.js';
 import { HttpError, randomToken, sha256 } from '../lib/util.js';
 import { calcTotals, normalizePhone } from '../lib/pricing.js';
 import { DomainEvent } from '../domain/domainEvents.js';
+import { LEGAL_VERSION } from '../lib/legal.js';
 
 export { calcTotals, normalizePhone };
 
@@ -35,7 +36,11 @@ const selfieLimiter = rateLimit({
 });
 
 async function eventBySlug(slug) {
-  const e = await one(`SELECT e.*, u.studio_name FROM events e JOIN users u ON u.user_id = e.photographer_id WHERE e.slug = $1`, [slug]);
+  const e = await one(
+    `SELECT e.*, u.studio_name, u.phone AS seller_phone, u.seller_title, u.seller_tax_id, u.seller_tax_office, u.seller_address, u.seller_email
+       FROM events e JOIN users u ON u.user_id = e.photographer_id WHERE e.slug = $1`,
+    [slug],
+  );
   if (!e || e.status === 'archived') throw new HttpError(404, 'Etkinlik bulunamadı');
   return e;
 }
@@ -83,6 +88,16 @@ r.get('/:slug', async (req, res) => {
       photoCount: c.n,
       expiresAt: e.expires_at,
       consentVersion: CONSENT_VERSION,
+      // Satıcı (fotoğrafçı) kimliği: ön bilgilendirme formunda gösterilmesi yasal zorunluluk
+      seller: {
+        title: e.seller_title || e.studio_name,
+        taxId: e.seller_tax_id || '',
+        taxOffice: e.seller_tax_office || '',
+        address: e.seller_address || '',
+        email: e.seller_email || '',
+        phone: e.seller_phone || '',
+      },
+      legalVersion: LEGAL_VERSION,
     },
   });
 });
@@ -184,6 +199,10 @@ const checkoutSchema = z.object({
     email: z.string().email(),
     phone: z.string().regex(/^\+?[0-9 ]{10,15}$/, 'Telefon numarası geçersiz'),
   }),
+  // Ön bilgilendirme formu + mesafeli satış sözleşmesi + anında ifa (cayma hakkı istisnası) onayı
+  agreements: z.literal(true, {
+    errorMap: () => ({ message: 'Ön bilgilendirme formunu ve mesafeli satış sözleşmesini onaylamanız gerekiyor' }),
+  }),
 });
 
 r.post('/:slug/checkout', async (req, res) => {
@@ -218,8 +237,8 @@ r.post('/:slug/checkout', async (req, res) => {
   const { order, items } = await tx(async (c) => {
     const { rows } = await c.query(
       `INSERT INTO orders (event_id, session_id, buyer_name, buyer_surname, buyer_email, buyer_phone,
-                           total_amount, platform_fee, is_bundle, access_token_hash)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING *`,
+                           total_amount, platform_fee, is_bundle, access_token_hash, agreements_version, agreed_at)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11, now()) RETURNING *`,
       [
         e.event_id,
         s.session_id,
@@ -231,6 +250,7 @@ r.post('/:slug/checkout', async (req, res) => {
         t.fee,
         b.bundle,
         sha256(accessKey),
+        LEGAL_VERSION,
       ],
     );
     const its = [];

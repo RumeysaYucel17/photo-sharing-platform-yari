@@ -1,0 +1,5 @@
+# Anıkare — yapay zekâ kullanım politikası
+# Bu sitedeki metin, görsel, tasarım ve kodun yapay zekâ modeli eğitimi, ince ayarı, veri madenciliği veya
+# kopyalanması için kullanılmasına izin verilmez (5846 sayılı FSEK; AB 2019/790 m.4 kapsamında TDM hakları saklıdır).
+User-Agent: *
+Disallow: /

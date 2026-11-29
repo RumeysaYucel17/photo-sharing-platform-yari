@@ -11,7 +11,13 @@ import { pool } from '../../src/db.js';
 import { connection, photoQueue, zipQueue } from '../../src/lib/redis.js';
 
 const stamp = Date.now();
-const photographer = { email: `it${stamp}@ornek.com`, password: 'gizli1234', name: 'Test Fotoğrafçı', studioName: 'Test Stüdyo' };
+const photographer = {
+  email: `it${stamp}@ornek.com`,
+  password: 'gizli1234',
+  name: 'Test Fotoğrafçı',
+  studioName: 'Test Stüdyo',
+  acceptTerms: true,
+};
 const adminEmail = `admin${stamp}@ornek.com`;
 let token;
 let adminToken;
@@ -49,6 +55,12 @@ describe('kimlik doğrulama', () => {
       .send({ ...photographer, password: '123' });
     expect(res.status).toBe(400);
     expect(res.body.error).toMatch(/8 karakter/);
+  });
+  it('kullanım koşulları kabul edilmeden kayıt reddedilir (400)', async () => {
+    const { acceptTerms: _omit, ...rest } = photographer;
+    const res = await request(app).post('/api/auth/register').send(rest);
+    expect(res.status).toBe(400);
+    expect(res.body.error).toMatch(/koşul/i);
   });
   it('fotoğrafçı kaydolur ve en ucuz plana atanır', async () => {
     const res = await request(app).post('/api/auth/register').send(photographer);
@@ -108,6 +120,23 @@ describe('etkinlikler', () => {
   it('misafir etkinlik sayfasını görür', async () => {
     const res = await request(app).get(`/api/g/${slug}`);
     expect(res.status).toBe(200);
+  });
+  it('satıcı bilgileri kaydedilir ve misafir sayfasında ön bilgilendirme için döner (NFR-15)', async () => {
+    const bad = await request(app).put('/api/auth/me/seller').set('Authorization', `Bearer ${token}`).send({ title: 'X', taxId: '12' });
+    expect(bad.status).toBe(400);
+    const res = await request(app).put('/api/auth/me/seller').set('Authorization', `Bearer ${token}`).send({
+      title: 'Test Fotoğrafçılık - Ad Soyad',
+      taxId: '1234567890',
+      taxOffice: 'Sivas',
+      address: 'Örnek Mah. Deneme Sk. No:1 Sivas',
+      email: 'satis@ornek.com',
+    });
+    expect(res.status).toBe(200);
+    expect(res.body.user.sellerComplete).toBe(true);
+    const g = await request(app).get(`/api/g/${slug}`);
+    expect(g.body.event.seller.title).toBe('Test Fotoğrafçılık - Ad Soyad');
+    expect(g.body.event.seller.taxId).toBe('1234567890');
+    expect(g.body.event.legalVersion).toBeTruthy();
   });
   it('durum diyagramına aykırı geçiş 409 ile reddedilir (FR-02)', async () => {
     const res = await request(app).patch(`/api/events/${eventId}`).set('Authorization', `Bearer ${token}`).send({ status: 'archived' });
@@ -182,7 +211,7 @@ describe('hata yönetimi', () => {
   it('başka fotoğrafçının etkinliğine erişilemez', async () => {
     const other = await request(app)
       .post('/api/auth/register')
-      .send({ email: `it2-${stamp}@ornek.com`, password: 'gizli1234', name: 'Diğer', studioName: 'Diğer Stüdyo' });
+      .send({ email: `it2-${stamp}@ornek.com`, password: 'gizli1234', name: 'Diğer', studioName: 'Diğer Stüdyo', acceptTerms: true });
     const res = await request(app).get(`/api/events/${eventId}`).set('Authorization', `Bearer ${other.body.token}`);
     expect(res.status).toBe(404);
     await pool.query('DELETE FROM users WHERE email = $1', [`it2-${stamp}@ornek.com`]);

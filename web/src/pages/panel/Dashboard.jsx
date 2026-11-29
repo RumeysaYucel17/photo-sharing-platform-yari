@@ -118,6 +118,7 @@ export default function Dashboard() {
   const nav = useNavigate();
   const [creating, setCreating] = useState(false);
   const [planOpen, setPlanOpen] = useState(false);
+  const [sellerOpen, setSellerOpen] = useState(false);
   useEffect(() => {
     if (!auth.token) nav('/studyo/giris');
   }, [nav]);
@@ -161,6 +162,25 @@ export default function Dashboard() {
             + Yeni etkinlik
           </button>
         </div>
+
+        {me.data && !me.data.user.sellerComplete && (
+          <div className="card notice" style={{ marginTop: 20 }}>
+            <div>
+              <b>Satıcı bilgilerinizi tamamlayın</b>
+              <div className="small muted">
+                Misafirlere satış yapabilmek için ön bilgilendirme formunda unvanınız, vergi numaranız ve adresiniz yer almak zorunda.
+              </div>
+            </div>
+            <button className="btn sm primary" onClick={() => setSellerOpen(true)}>
+              Bilgileri gir
+            </button>
+          </div>
+        )}
+        {me.data?.user.sellerComplete && (
+          <button className="btn sm ghost" style={{ marginTop: 12 }} onClick={() => setSellerOpen(true)}>
+            Satıcı bilgileri
+          </button>
+        )}
 
         <div style={{ marginTop: 24 }}>
           <ErrorBox error={events.error} />
@@ -218,6 +238,16 @@ export default function Dashboard() {
           }}
         />
       )}
+      {sellerOpen && me.data && (
+        <SellerModal
+          user={me.data.user}
+          onClose={() => setSellerOpen(false)}
+          onSaved={() => {
+            setSellerOpen(false);
+            me.reload();
+          }}
+        />
+      )}
       {creating && (
         <Modal onClose={() => setCreating(false)}>
           <h2 className="serif">Yeni etkinlik</h2>
@@ -231,6 +261,68 @@ export default function Dashboard() {
         </Modal>
       )}
     </>
+  );
+}
+
+function SellerModal({ user, onClose, onSaved }) {
+  const [v, setV] = useState({ ...user.seller, phone: user.phone || '' });
+  const [err, setErr] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const bind = (k) => ({ value: v[k] || '', onChange: (e) => setV({ ...v, [k]: e.target.value }) });
+  const submit = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    setErr(null);
+    try {
+      await papi('/auth/me/seller', { method: 'PUT', body: v });
+      onSaved();
+    } catch (e2) {
+      setErr(e2);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Modal onClose={onClose}>
+      <form className="stack" onSubmit={submit}>
+        <h2 className="serif">Satıcı bilgileri</h2>
+        <p className="small muted" style={{ margin: 0 }}>
+          Misafirlere yapılan satışlarda satıcı sizsiniz. Bu bilgiler ön bilgilendirme formunda ve mesafeli satış sözleşmesinde gösterilir.
+        </p>
+        <ErrorBox error={err} />
+        <label className="field">
+          <span>Unvan veya ad soyad</span>
+          <input required placeholder="Örnek Fotoğrafçılık - Ad Soyad" {...bind('title')} />
+        </label>
+        <div className="grid2">
+          <label className="field">
+            <span>Vergi no veya T.C. kimlik no</span>
+            <input required inputMode="numeric" pattern="[0-9]{10,11}" {...bind('taxId')} />
+          </label>
+          <label className="field">
+            <span>Vergi dairesi</span>
+            <input {...bind('taxOffice')} />
+          </label>
+        </div>
+        <label className="field">
+          <span>Açık adres</span>
+          <input required minLength={10} {...bind('address')} />
+        </label>
+        <div className="grid2">
+          <label className="field">
+            <span>Müşteri iletişim e-postası</span>
+            <input type="email" required {...bind('email')} />
+          </label>
+          <label className="field">
+            <span>Telefon</span>
+            <input type="tel" {...bind('phone')} />
+          </label>
+        </div>
+        <button className="btn primary block" disabled={busy}>
+          {busy ? 'Kaydediliyor…' : 'Kaydet'}
+        </button>
+      </form>
+    </Modal>
   );
 }
 

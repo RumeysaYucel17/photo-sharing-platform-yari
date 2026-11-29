@@ -208,6 +208,39 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /api/auth/me/seller:
+    put:
+      tags:
+        - Kimlik
+      summary: Satıcı bilgilerini kaydet (ön bilgilendirme formu için)
+      operationId: put_api_auth_me_seller
+      x-requirements: NFR-15
+      security: *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SellerInput'
+      responses:
+        '200':
+          description: Başarılı
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: Geçersiz istek (Zod doğrulama)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Oturum gerekli / hatalı kimlik
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /api/auth/me/plan:
     put:
       tags:
@@ -2106,11 +2139,44 @@ components:
         phone:
           type: string
           maxLength: 20
+        acceptTerms:
+          type: boolean
+          enum:
+            - true
+          description: Kullanım koşulları ve aydınlatma metni onayı
       required:
         - email
         - password
         - name
         - studioName
+        - acceptTerms
+    SellerInput:
+      type: object
+      properties:
+        title:
+          type: string
+          maxLength: 200
+        taxId:
+          type: string
+          pattern: ^[0-9]{10,11}$
+        taxOffice:
+          type: string
+          maxLength: 80
+        address:
+          type: string
+          minLength: 10
+          maxLength: 400
+        email:
+          type: string
+          format: email
+        phone:
+          type: string
+          maxLength: 20
+      required:
+        - title
+        - taxId
+        - address
+        - email
     LoginInput:
       type: object
       properties:
@@ -2170,10 +2236,15 @@ components:
         phone:
           type: string
           maxLength: 20
+        acceptTerms:
+          type: boolean
+          enum:
+            - true
       required:
         - email
         - password
         - name
+        - acceptTerms
     CustomerAuthResult:
       type: object
       properties:
@@ -2379,8 +2450,14 @@ components:
             - surname
             - email
             - phone
+        agreements:
+          type: boolean
+          enum:
+            - true
+          description: Ön bilgilendirme formu, mesafeli satış sözleşmesi ve anında ifa (cayma hakkı istisnası) onayı
       required:
         - buyer
+        - agreements
     CheckoutResult:
       type: object
       properties:

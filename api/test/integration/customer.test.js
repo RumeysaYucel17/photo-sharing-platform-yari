@@ -10,7 +10,7 @@ import { pool } from '../../src/db.js';
 import { connection, photoQueue, zipQueue } from '../../src/lib/redis.js';
 
 const stamp = Date.now();
-const customer = { email: `musteri${stamp}@ornek.com`, password: 'gizli1234', name: 'Ayşe Yılmaz' };
+const customer = { email: `musteri${stamp}@ornek.com`, password: 'gizli1234', name: 'Ayşe Yılmaz', acceptTerms: true };
 let studioToken;
 let customerToken;
 let slug;
@@ -18,7 +18,7 @@ let slug;
 beforeAll(async () => {
   const reg = await request(app)
     .post('/api/auth/register')
-    .send({ email: `studyo${stamp}@ornek.com`, password: 'gizli1234', name: 'Stüdyo', studioName: 'Test Stüdyo' });
+    .send({ email: `studyo${stamp}@ornek.com`, password: 'gizli1234', name: 'Stüdyo', studioName: 'Test Stüdyo', acceptTerms: true });
   studioToken = reg.body.token;
   const ev = await request(app)
     .post('/api/events')

@@ -1,0 +1,47 @@
+# Anıkare — © 2026 Harun Can Eliaçık ve Rümeysa Yücel. Tüm hakları saklıdır.
+# Bu sitenin içeriği, tasarımı ve kodu yapay zekâ eğitimi, veri madenciliği (TDM) veya kopyalama amacıyla
+# kullanılamaz. Aşağıdaki botların tüm siteye erişimi kapalıdır.
+
+User-agent: GPTBot
+User-agent: ChatGPT-User
+User-agent: OAI-SearchBot
+User-agent: ClaudeBot
+User-agent: Claude-User
+User-agent: Claude-SearchBot
+User-agent: anthropic-ai
+User-agent: Google-Extended
+User-agent: GoogleOther
+User-agent: Applebot-Extended
+User-agent: CCBot
+User-agent: PerplexityBot
+User-agent: Perplexity-User
+User-agent: Bytespider
+User-agent: Meta-ExternalAgent
+User-agent: meta-externalfetcher
+User-agent: FacebookBot
+User-agent: Amazonbot
+User-agent: cohere-ai
+User-agent: cohere-training-data-crawler
+User-agent: Diffbot
+User-agent: ImagesiftBot
+User-agent: Omgilibot
+User-agent: Timpibot
+User-agent: YouBot
+User-agent: MistralAI-User
+User-agent: DuckAssistBot
+User-agent: AI2Bot
+User-agent: PetalBot
+User-agent: Scrapy
+Disallow: /
+
+# Arama motorları: yalnızca tanıtım ve yasal sayfalar. Galeriler, misafir ve panel sayfaları dizine eklenmez.
+User-agent: *
+Allow: /$
+Allow: /yasal/
+Disallow: /e/
+Disallow: /g/
+Disallow: /panel
+Disallow: /admin
+Disallow: /musteri
+Disallow: /api/
+Disallow: /img/

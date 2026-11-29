@@ -10,6 +10,7 @@ import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import rateLimit from 'express-rate-limit';
 import { z } from 'zod';
+import { LEGAL_VERSION } from '../lib/legal.js';
 import { many, one, query } from '../db.js';
 import { requireCustomer, sign } from '../lib/auth.js';
 import { HttpError } from '../lib/util.js';
@@ -39,6 +40,7 @@ const registerSchema = z.object({
   password: z.string().min(8, 'Şifre en az 8 karakter olmalı'),
   name: z.string().min(2, 'Ad en az 2 karakter olmalı').max(120),
   phone: z.string().max(20).optional(),
+  acceptTerms: z.literal(true, { errorMap: () => ({ message: 'Kullanım koşullarını kabul etmeniz gerekiyor' }) }),
 });
 
 export const publicCustomer = (c) => ({ id: c.customer_id, email: c.email, name: c.full_name, phone: c.phone, role: 'customer' });
@@ -54,12 +56,11 @@ r.post('/register', async (req, res) => {
   const b = registerSchema.parse(req.body);
   if (await one('SELECT 1 FROM customers WHERE email = $1', [b.email]))
     throw new HttpError(409, 'Bu e-posta ile zaten bir müşteri hesabı var');
-  const c = await one(`INSERT INTO customers (email, password_hash, full_name, phone) VALUES ($1, $2, $3, $4) RETURNING *`, [
-    b.email,
-    await bcrypt.hash(b.password, 10),
-    b.name,
-    b.phone || null,
-  ]);
+  const c = await one(
+    `INSERT INTO customers (email, password_hash, full_name, phone, terms_version, terms_accepted_at)
+     VALUES ($1, $2, $3, $4, $5, now()) RETURNING *`,
+    [b.email, await bcrypt.hash(b.password, 10), b.name, b.phone || null, LEGAL_VERSION],
+  );
   res.status(201).json({ token: sign({ role: 'customer', sub: c.customer_id }), customer: publicCustomer(c) });
 });
 

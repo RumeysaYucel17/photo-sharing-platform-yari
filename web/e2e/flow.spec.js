@@ -23,6 +23,7 @@ test('fotoğrafçı kaydolur, etkinlik açar ve fotoğraf yükler', async ({ bro
   await panel.locator('input[type=email]').fill(`e2e${Date.now()}@ornek.com`);
   await panel.locator('input[type=tel]').fill('05320000000');
   await panel.locator('input[type=password]').fill('gizli1234');
+  await panel.locator('input[type=checkbox]').check(); // kullanım koşulları (NFR-15)
   await panel.getByRole('button', { name: 'Hesap oluştur' }).click();
   await panel.waitForURL('**/panel');
   await expect(panel.getByText('Plan: Başlangıç')).toBeVisible();
@@ -95,6 +96,8 @@ test('misafir rıza verir; selfie ile fotoğraflarını bulur, tekrar çekim ist
   await m.locator('input').nth(1).fill('Kaya');
   await m.locator('input[type=email]').fill('zeynep@ornek.com');
   await m.locator('input[type=tel]').fill('05320000000');
+  await expect(m.getByRole('button', { name: /Kartla öde/ })).toBeDisabled(); // sözleşme onayı olmadan ödeme yok
+  await m.locator('input[type=checkbox]').check(); // ön bilgilendirme + mesafeli satış (NFR-15)
   await m.getByRole('button', { name: /Kartla öde/ }).click();
   // Geliştirme ortamında PAYMENT_PROVIDER=mock: test ödeme sayfası
   await expect(g.getByText('Test ödeme sayfası')).toBeVisible();
@@ -127,6 +130,7 @@ test('müşteri ayrı sayfadan hesap açar, galeriyi bağlar ve şifresiz açar 
   await m.locator('input').nth(0).fill('Ayşe Yılmaz');
   await m.locator('input[type=email]').fill(`musteri${Date.now()}@ornek.com`);
   await m.locator('input[type=password]').fill('gizli1234');
+  await m.locator('input[type=checkbox]').check();
   await m.getByRole('button', { name: 'Hesap oluştur' }).click();
   await m.waitForURL('**/musteri');
   await m.getByPlaceholder(/g\/ayse-mehmet/).fill(`https://site.example/g/${slug}`);

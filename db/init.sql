@@ -190,6 +190,20 @@ CREATE TABLE IF NOT EXISTS customer_events (
 );
 CREATE INDEX IF NOT EXISTS customer_events_event_idx ON customer_events(event_id);
 
+-- Yasal uyum (KVKK, Mesafeli Sözleşmeler Yönetmeliği): sonradan eklenen sütunlar
+ALTER TABLE users ADD COLUMN IF NOT EXISTS seller_title      VARCHAR(200);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS seller_tax_id     VARCHAR(20);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS seller_tax_office VARCHAR(80);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS seller_address    VARCHAR(400);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS seller_email      VARCHAR(255);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS terms_version     VARCHAR(10);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS terms_accepted_at TIMESTAMPTZ;
+ALTER TABLE customers ADD COLUMN IF NOT EXISTS terms_version     VARCHAR(10);
+ALTER TABLE customers ADD COLUMN IF NOT EXISTS terms_accepted_at TIMESTAMPTZ;
+-- Ön bilgilendirme + mesafeli satış sözleşmesi + cayma hakkı istisnası onayının kaydı (ispat için)
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS agreements_version VARCHAR(10);
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS agreed_at          TIMESTAMPTZ;
+
 -- Başlangıç planları
 INSERT INTO subscription_plans (name, storage_quota_gb, monthly_price) VALUES
   ('Başlangıç', 100, 749.00),

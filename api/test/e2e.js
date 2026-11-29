@@ -48,7 +48,7 @@ async function main() {
   // 1) Fotoğrafçı
   const email = `test${Date.now()}@ornek.com`;
   const reg = await api('POST', '/api/auth/register', {
-    body: { email, password: 'gizli1234', name: 'Test Fotoğrafçı', studioName: 'Airforce Media' },
+    body: { email, password: 'gizli1234', name: 'Test Fotoğrafçı', studioName: 'Airforce Media', acceptTerms: true },
   });
   const pt = reg.data.token;
   ok('fotoğrafçı kaydı');
@@ -207,7 +207,11 @@ async function main() {
   const co = (
     await api('POST', `/api/g/${ev.slug}/checkout`, {
       headers: gh,
-      body: { photoIds: [up.photoId], buyer: { name: 'Zeynep', surname: 'Kaya', email: 'zeynep@ornek.com', phone: '0532 000 00 00' } },
+      body: {
+        photoIds: [up.photoId],
+        buyer: { name: 'Zeynep', surname: 'Kaya', email: 'zeynep@ornek.com', phone: '0532 000 00 00' },
+        agreements: true,
+      },
     })
   ).data;
   assert.ok(co.paymentPageUrl);
@@ -237,7 +241,7 @@ async function main() {
   const bundle = (
     await api('POST', `/api/g/${ev.slug}/checkout`, {
       headers: gh,
-      body: { bundle: true, buyer: { name: 'Zeynep', surname: 'Kaya', email: 'zeynep@ornek.com', phone: '5320000000' } },
+      body: { bundle: true, buyer: { name: 'Zeynep', surname: 'Kaya', email: 'zeynep@ornek.com', phone: '5320000000' }, agreements: true },
     })
   ).data;
   assert.ok(bundle.orderId);

@@ -17,8 +17,13 @@ function ConsentText({ ev }) {
         Çekeceğiniz selfie, yalnızca bu etkinlikte içinde bulunduğunuz fotoğrafları bulmak için yüz izine (sayısal bir vektör) dönüştürülür.{' '}
         <b>Selfie’niz kaydedilmez.</b> Yüz iziniz yalnızca bu etkinlik için kullanılır, başka bir amaçla işlenmez ve üçüncü kişilerle
         paylaşılmaz. Yüz iziniz en geç {ev.expiresAt ? <b>{dateTr(ev.expiresAt)}</b> : 'galeri kapandığında'} tarihinde ya da sayfanın
-        altındaki “Yüz verimi sil” bağlantısıyla dilediğiniz an silinir. Veri sorumlusu: {ev.studioName}. KVKK m.11 kapsamındaki haklarınız
-        için fotoğrafçınıza başvurabilirsiniz.
+        altındaki “Yüz verimi sil” bağlantısıyla dilediğiniz an silinir. Yüz izi biyometrik, yani özel nitelikli kişisel veridir (KVKK m.6)
+        ve yalnızca açık rızanızla işlenir; rıza vermezseniz fotoğraflarınızı fotoğrafçıdan doğrudan isteyebilirsiniz. Veri sorumlusu:{' '}
+        {ev.seller?.title || ev.studioName}. Anıkare, veriyi fotoğrafçı adına işleyen veri işleyendir. KVKK m.11 kapsamındaki haklarınız
+        için fotoğrafçınıza başvurabilirsiniz. 18 yaşından küçükseniz bu adımı velinizle birlikte yapın.{' '}
+        <a href="/yasal/misafir" target="_blank" rel="noreferrer">
+          Aydınlatma metninin tamamı
+        </a>
       </p>
     </div>
   );
@@ -467,18 +472,24 @@ function RetakeModal({ slug, headers, photoId, ev, tableNo, setTableNo, onClose,
   );
 }
 
-function CheckoutModal({ slug, headers, bundle, photoIds, count, total, onClose }) {
+function CheckoutModal({ slug, ev, headers, bundle, photoIds, count, total, onClose }) {
   const [v, setV] = useState(() => JSON.parse(store.get('ak_buyer') || 'null') || { name: '', surname: '', email: '', phone: '' });
   const [err, setErr] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [agree, setAgree] = useState(false);
   const bind = (k) => ({ value: v[k], onChange: (e) => setV({ ...v, [k]: e.target.value }) });
+  const legal = (doc) => `/yasal/${doc}?e=${encodeURIComponent(slug)}`;
   const submit = async (e) => {
     e.preventDefault();
     setBusy(true);
     setErr(null);
     try {
       store.set('ak_buyer', JSON.stringify(v));
-      const r = await api(`/g/${slug}/checkout`, { method: 'POST', headers, body: { bundle, photoIds: bundle ? [] : photoIds, buyer: v } });
+      const r = await api(`/g/${slug}/checkout`, {
+        method: 'POST',
+        headers,
+        body: { bundle, photoIds: bundle ? [] : photoIds, buyer: v, agreements: agree },
+      });
       store.set(`ak_order_${r.orderId}`, r.accessKey);
       if (!bundle) store.set(`ak_guest_${slug}_cart`, '[]');
       window.location.href = r.paymentPageUrl;
@@ -514,11 +525,33 @@ function CheckoutModal({ slug, headers, bundle, photoIds, count, total, onClose 
           <span>Cep telefonu</span>
           <input type="tel" required placeholder="05xx xxx xx xx" autoComplete="tel" {...bind('phone')} />
         </label>
-        <button className="btn primary block lg" disabled={busy}>
-          {busy ? 'Ödeme sayfası açılıyor…' : 'Kartla öde (iyzico)'}
+        <div className="small muted">
+          Satıcı: <b>{ev?.seller?.title || ev?.studioName}</b>
+          {ev?.seller?.taxId ? ` · VKN/TCKN ${ev.seller.taxId}` : ''}
+        </div>
+        <label className="check" data-tour="agreements">
+          <input type="checkbox" required checked={agree} onChange={(e) => setAgree(e.target.checked)} />
+          <span>
+            <a href={legal('on-bilgilendirme')} target="_blank" rel="noreferrer">
+              Ön bilgilendirme formunu
+            </a>{' '}
+            ve{' '}
+            <a href={legal('mesafeli-satis')} target="_blank" rel="noreferrer">
+              mesafeli satış sözleşmesini
+            </a>{' '}
+            okudum, onaylıyorum. Fotoğrafların ödemeden hemen sonra indirmeye açılmasını istiyorum ve anında teslim edilen dijital içerikte
+            cayma hakkım olmadığını biliyorum.
+          </span>
+        </label>
+        <button className="btn primary block lg" disabled={busy || !agree}>
+          {busy ? 'Ödeme sayfası açılıyor…' : `Kartla öde · ${tl(total)}`}
         </button>
         <p className="small muted" style={{ margin: 0 }}>
-          Ödemeden sonra fotoğraflarınızın filigransız, yüksek çözünürlüklü hallerini indirebilirsiniz.
+          Kart bilgileriniz bize gelmez; ödeme iyzico'nun güvenli sayfasında alınır. Verileriniz{' '}
+          <a href="/yasal/aydinlatma" target="_blank" rel="noreferrer">
+            aydınlatma metni
+          </a>{' '}
+          kapsamında işlenir.
         </p>
       </form>
     </Modal>

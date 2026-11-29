@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { one, many } from '../db.js';
 import { requireRole, sign } from '../lib/auth.js';
 import { HttpError } from '../lib/util.js';
+import { LEGAL_VERSION } from '../lib/legal.js';
 
 const r = Router();
 
@@ -28,6 +29,8 @@ const registerSchema = z.object({
   name: z.string().min(2, 'Ad en az 2 karakter olmalı').max(120),
   studioName: z.string().min(2, 'Stüdyo adı en az 2 karakter olmalı').max(120),
   phone: z.string().max(20).optional(),
+  // Kullanım koşulları + aydınlatma metni: kutu işaretlenmeden hesap açılmaz
+  acceptTerms: z.literal(true, { errorMap: () => ({ message: 'Kullanım koşullarını kabul etmeniz gerekiyor' }) }),
 });
 
 export const publicUser = (u) => ({
@@ -38,6 +41,14 @@ export const publicUser = (u) => ({
   studioName: u.studio_name,
   phone: u.phone,
   planId: u.plan_id,
+  seller: {
+    title: u.seller_title || '',
+    taxId: u.seller_tax_id || '',
+    taxOffice: u.seller_tax_office || '',
+    address: u.seller_address || '',
+    email: u.seller_email || '',
+  },
+  sellerComplete: !!(u.seller_title && u.seller_tax_id && u.seller_address),
 });
 
 r.post('/register', async (req, res) => {
@@ -47,9 +58,9 @@ r.post('/register', async (req, res) => {
   }
   const plan = await one('SELECT plan_id FROM subscription_plans WHERE is_active ORDER BY monthly_price, plan_id LIMIT 1');
   const u = await one(
-    `INSERT INTO users (email, password_hash, full_name, role, studio_name, phone, plan_id)
-     VALUES ($1, $2, $3, 'photographer', $4, $5, $6) RETURNING *`,
-    [b.email, await bcrypt.hash(b.password, 10), b.name, b.studioName, b.phone || null, plan?.plan_id ?? null],
+    `INSERT INTO users (email, password_hash, full_name, role, studio_name, phone, plan_id, terms_version, terms_accepted_at)
+     VALUES ($1, $2, $3, 'photographer', $4, $5, $6, $7, now()) RETURNING *`,
+    [b.email, await bcrypt.hash(b.password, 10), b.name, b.studioName, b.phone || null, plan?.plan_id ?? null, LEGAL_VERSION],
   );
   res.status(201).json({ token: sign({ role: u.role, sub: u.user_id }), user: publicUser(u) });
 });
@@ -102,6 +113,30 @@ r.put('/me/plan', requireRole('photographer'), async (req, res) => {
   }
   await one('UPDATE users SET plan_id = $1 WHERE user_id = $2 RETURNING user_id', [planId, req.auth.sub]);
   res.json({ ok: true });
+});
+
+// Satıcı bilgileri: misafire gösterilen ön bilgilendirme formu ve mesafeli satış sözleşmesi bunlardan dolar
+const sellerSchema = z.object({
+  title: z.string().trim().min(2, 'Unvan veya ad soyad girin').max(200),
+  taxId: z
+    .string()
+    .trim()
+    .regex(/^[0-9]{10,11}$/, 'Vergi numarası 10, T.C. kimlik numarası 11 haneli olmalı'),
+  taxOffice: z.string().trim().max(80).optional().default(''),
+  address: z.string().trim().min(10, 'Açık adres girin').max(400),
+  email: z.string().trim().email('Geçerli bir e-posta girin').max(255),
+  phone: z.string().trim().max(20).optional(),
+});
+
+r.put('/me/seller', requireRole('photographer'), async (req, res) => {
+  const b = sellerSchema.parse(req.body);
+  const u = await one(
+    `UPDATE users SET seller_title = $1, seller_tax_id = $2, seller_tax_office = $3, seller_address = $4, seller_email = $5,
+            phone = COALESCE(NULLIF($6, ''), phone)
+      WHERE user_id = $7 RETURNING *`,
+    [b.title, b.taxId, b.taxOffice, b.address, b.email, b.phone || '', req.auth.sub],
+  );
+  res.json({ user: publicUser(u) });
 });
 
 export default r;

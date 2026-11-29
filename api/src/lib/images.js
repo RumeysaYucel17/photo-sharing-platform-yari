@@ -6,6 +6,8 @@
 import sharp from 'sharp';
 
 sharp.concurrency(2);
+// libvips önbelleğini küçük tut: büyük fotoğraflarda bellek birikmesin (bellek bütçesi: docker-compose.yml)
+sharp.cache({ memory: 64, files: 0, items: 50 });
 
 export const SIZES = { preview: 2048, watermark: 1600, thumb: 640 };
 

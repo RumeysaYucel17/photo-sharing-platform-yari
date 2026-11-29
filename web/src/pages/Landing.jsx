@@ -1,15 +1,26 @@
-import { useEffect, useRef, useState } from 'react';
+/**
+ * Anıkare ana sayfası.
+ * Tasarım: unslop (Damir Sokolovsky, CC BY 4.0, https://github.com/heydamir/unslop) kurallarıyla elden geçirildi.
+ *   Ürün      Düğün fotoğrafçısının çektiği kareyi saniyeler içinde misafire ulaştırıp satmasını sağlar
+ *   Karakter  sıcak, özenli, sakin
+ *   Dünya     düğün masası, mum ışığı, krem davetiye kâğıdı
+ *   Anlar     hero'daki gerçek düğün sahnesi + canlı telefon; masadaki QR kartı
+ *   İmza      "Masa 12" etiketi: masa numarası, ürünün her yerinde aynı küçük etiketle görünür
+ * Görseller Unsplash Lisansı ile kullanılır (public/img/landing/KAYNAKLAR.md); gerçek müşteri fotoğrafı değildir.
+ */
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { QRCodeSVG } from 'qrcode.react';
 import { auth, customerAuth } from '../api.js';
 import { Logo, TourButton } from '../components/ui.jsx';
 import { useTour } from '../tour.js';
+import { LegalLinks } from './Legal.jsx';
 import './landing.css';
 
 const TOUR = [
   {
     title: 'Anıkare',
-    text: 'Anıkare ile düğünde çekilen fotoğraflar saniyeler içinde misafirlere ulaşır; sonra gelin ve damada galeri olarak teslim edilir. Kısa bir tur yapalım.',
+    text: 'Düğünde çekilen fotoğraflar saniyeler içinde misafirlere ulaşır; sonra gelin ve damada galeri olarak teslim edilir. Kısa bir tur yapalım.',
   },
   {
     element: '[data-tour="studio-login"]',
@@ -23,7 +34,7 @@ const TOUR = [
     text: 'Gelin ve damat kendi hesabıyla buradan girer ve galerilerini tek yerde görür.',
     align: 'end',
   },
-  { element: '[data-tour="hero-start"]', title: 'Hemen başlayın', text: 'Stüdyo hesabı açmak bir dakika sürer.' },
+  { element: '[data-tour="hero-start"]', title: 'Hesap açın', text: 'Stüdyo hesabı açmak bir dakika sürer.' },
   {
     element: '#nasil',
     title: 'Nasıl çalışır?',
@@ -32,7 +43,9 @@ const TOUR = [
   },
 ];
 
-// ---------------------------------------------------------------- küçük ikonlar (satır içi SVG, dış kaynak yok)
+const img = (name) => `/img/landing/${name}.webp`;
+
+// ---------------------------------------------------------------- tek ikon seti (çizgi, 1.5)
 const I = {
   camera: 'M4 8h3l2-3h6l2 3h3v11H4z M12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
   qr: 'M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h2v2h-2z M18 14h2v6h-4v-2h2z M14 18h2v2h-2z',
@@ -41,13 +54,12 @@ const I = {
   bell: 'M6 16V11a6 6 0 1 1 12 0v5l2 2H4z M10 20a2 2 0 0 0 4 0',
   heart: 'M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z',
   shield: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z M9 12l2 2 4-4',
-  bolt: 'M13 2L4 14h7l-1 8 9-12h-7z',
-  zip: 'M6 3h9l3 3v15H6z M11 3v2 M11 7v2 M11 11v2 M10 15h2v3h-2z',
-  chart: 'M4 20V10 M10 20V4 M16 20v-7 M22 20H2',
   upload: 'M12 16V4 M7 9l5-5 5 5 M4 20h16',
+  zip: 'M6 3h9l3 3v15H6z M11 3v2 M11 7v2 M11 11v2 M10 15h2v3h-2z',
   check: 'M5 12l4 4 10-10',
+  arrow: 'M5 12h14 M13 6l6 6-6 6',
 };
-function Icon({ name, size = 22 }) {
+function Icon({ name, size = 18 }) {
   return (
     <svg
       width={size}
@@ -55,7 +67,7 @@ function Icon({ name, size = 22 }) {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.8"
+      strokeWidth="1.5"
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden
@@ -65,143 +77,106 @@ function Icon({ name, size = 22 }) {
   );
 }
 
-// ---------------------------------------------------------------- kaydırınca beliren bölümler
-function useReveal() {
-  useEffect(() => {
-    const els = document.querySelectorAll('.lp-reveal');
-    if (!('IntersectionObserver' in window)) {
-      els.forEach((e) => e.classList.add('in'));
-      return undefined;
-    }
-    const io = new IntersectionObserver(
-      (entries) => entries.forEach((en) => en.isIntersecting && (en.target.classList.add('in'), io.unobserve(en.target))),
-      { threshold: 0.15 },
-    );
-    els.forEach((e) => io.observe(e));
-    return () => io.disconnect();
-  }, []);
-}
+/** İmza detayı: masa numarası etiketi */
+const TableTag = ({ n = 12 }) => <span className="lp-tag">Masa {n}</span>;
 
-// ---------------------------------------------------------------- canlı telefon: fotoğraflar sırayla düşer
-// Görseller Unsplash Lisansı ile ücretsiz kullanılabilen tanıtım fotoğraflarıdır (https://unsplash.com/license).
-// Gerçek müşteri fotoğrafı değildir; kaynak listesi: public/img/landing/KAYNAKLAR.md
-const ph = (name) => `/img/landing/${name}.webp`;
-const P = Object.fromEntries(
-  ['couple', 'kiss', 'dance', 'toast', 'hands', 'walk', 'camera', 'table', 'glasses', 'room'].map((n) => [n, n]),
-);
-const SHOTS = [P.kiss, P.couple, P.toast, P.dance, P.hands, P.walk];
+// ---------------------------------------------------------------- canlı telefon: kareler sırayla gelir (ürünün kendisini anlatır)
+const SHOTS = ['kiss', 'couple', 'toast', 'dance', 'hands', 'walk'];
 function LivePhone() {
-  const [count, setCount] = useState(2);
-  const [toast, setToast] = useState(false);
+  const [count, setCount] = useState(SHOTS.length);
   useEffect(() => {
-    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (reduce) {
-      setCount(SHOTS.length);
-      return undefined;
-    }
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined;
     let n = 2;
+    setCount(n);
     const t = setInterval(() => {
       n = n >= SHOTS.length ? 2 : n + 1;
       setCount(n);
-      setToast(n === 4);
-    }, 1400);
+    }, 1600);
     return () => clearInterval(t);
   }, []);
   return (
-    <div className="lp-phone-wrap" aria-hidden>
-      <div className="lp-glow" />
-      <div className="lp-phone">
-        <div className="lp-notch" />
-        <div className="lp-screen">
-          <div className="lp-app-head">
-            <span className="lp-live">
-              <i /> CANLI
-            </span>
+    <div className="lp-phone" aria-label="Misafirin telefonundaki galeri önizlemesi">
+      <div className="lp-screen">
+        <div className="lp-app-head">
+          <div>
             <div className="lp-app-title">Ayşe &amp; Mehmet</div>
-            <div className="lp-app-sub">Masa 12 · 14 fotoğrafınız var</div>
+            <div className="lp-app-sub">
+              <span className="lp-live" /> Canlı · {count * 2 + 2} fotoğrafınız var
+            </div>
           </div>
-          <div className="lp-grid">
-            {SHOTS.map((id, i) => (
-              <div key={id} className={`lp-shot ${i < count ? 'on' : ''}`} style={{ transitionDelay: `${i * 40}ms` }}>
-                <img src={ph(id)} alt="" loading="lazy" />
-                <span className="lp-wm">ÖNİZLEME</span>
-                {i === count - 1 && <span className="lp-new">Yeni</span>}
-              </div>
-            ))}
-          </div>
-          <div className="lp-buy">3 fotoğraf · 450 ₺</div>
+          <TableTag />
         </div>
-      </div>
-      <div className={`lp-toast ${toast ? 'on' : ''}`}>
-        <span className="lp-toast-ic">
-          <Icon name="bell" size={16} />
-        </span>
-        <div>
-          <b>Masa 12 tekrar çekim istiyor</b>
-          <small>Fotoğrafçının telefonuna anında</small>
+        <div className="lp-grid">
+          {SHOTS.map((n, i) => (
+            <div key={n} className={`lp-shot ${i < count ? 'on' : ''}`}>
+              <img src={img(n)} alt="" loading={i < 2 ? 'eager' : 'lazy'} />
+              <span className="lp-wm">Önizleme</span>
+            </div>
+          ))}
         </div>
-      </div>
-      <div className="lp-chip lp-chip-1">
-        <Icon name="face" size={16} /> Yüz eşleşti · %97
-      </div>
-      <div className="lp-chip lp-chip-2">
-        <Icon name="bolt" size={16} /> 2 saniyede yayında
+        <div className="lp-buy">
+          <span>3 fotoğraf</span>
+          <b>450 ₺</b>
+        </div>
       </div>
     </div>
   );
 }
 
 const STEPS = [
-  ['camera', 'Çekin', 'Makineden karta düşen her kare, laptoptaki yükleyiciyle otomatik gönderilir.'],
-  ['bolt', 'Saniyede yayında', 'Önce hafif önizleme gider; fotoğraf ortalama 2 saniyede siteye düşer.'],
-  ['qr', 'Misafir QR okutur', 'Masadaki kartı okutur, uygulama indirmez. Açık rıza verip selfie çeker.'],
-  ['face', 'Kendini bulur', 'Yüz tanıma, binlerce kare arasından yalnızca onun olduklarını gösterir.'],
-  ['card', 'Satın alır', 'Filigranlı önizlemeyi beğenir, iyzico ile öder, temiz halini indirir.'],
+  ['camera', 'Çekin', 'Makineden karta düşen her kare, laptoptaki yükleyiciyle kendiliğinden gönderilir'],
+  ['upload', 'Saniyede yayında', 'Önce hafif bir önizleme gider; fotoğraf ortalama 2 saniyede sitede olur'],
+  ['qr', 'Misafir QR okutur', 'Masadaki kartı telefonuyla okutur, uygulama indirmez'],
+  ['face', 'Kendini bulur', 'Açık rıza verip selfie çeker; yalnızca içinde olduğu kareleri görür'],
+  ['card', 'Satın alır', 'Filigranlı önizlemeyi beğenir, iyzico ile öder, temiz hâlini indirir'],
 ];
 
 const AUDIENCE = {
   studio: {
-    img: P.camera,
+    img: 'camera',
     label: 'Fotoğrafçı',
     title: 'Baskı masrafı yok, satış var',
     points: [
-      'Canlı panel: satışlar, tekrar çekim istekleri ve misafir sayısı anlık',
+      'Satışlar, tekrar çekim istekleri ve misafir sayısı panelde anında',
       'Yazdırılabilir QR masa kartları, her kart kendi masasını bilir',
       'Net kazanç, platform payı düşülmüş olarak hazır',
-      'Albüm seçimini CSV olarak alın, WhatsApp’ta numara aramayın',
+      'Albüm seçimini liste olarak alın, mesajlarda numara aramayın',
     ],
+    cta: ['/studyo/kayit', 'Stüdyo hesabı açın'],
   },
   guest: {
-    img: P.toast,
+    img: 'toast',
     label: 'Misafir',
     title: 'Kendi fotoğrafların, saniyeler içinde',
     points: [
       'Uygulama yok: QR okut, selfie çek, gör',
-      'Sadece senin olduğun kareler, filigranlı önizleme',
-      'Beğenmediysen tek dokunuşla “Tekrar çekilmek istiyorum”',
+      'Yalnızca senin olduğun kareler, filigranlı önizleme',
+      'Beğenmediysen tek dokunuşla tekrar çekim iste',
       'Selfie saklanmaz; yüz verini istediğin an silersin',
     ],
+    cta: ['#nasil', 'Nasıl çalıştığını görün'],
   },
   couple: {
-    img: P.couple,
-    label: 'Gelin & Damat',
+    img: 'couple',
+    label: 'Gelin ve damat',
     title: 'Düğün albümü tek ekranda',
     points: [
-      'Kendi müşteri hesabınızla tüm galerileriniz bir arada',
-      'Filigransız tüm fotoğraflar, tek tıkla zip olarak indirme',
-      'Albüme basılacakları kalple seçin, sınır kontrolü otomatik',
+      'Müşteri hesabınızda bütün galerileriniz bir arada',
+      'Filigransız tüm fotoğraflar, tek dosya olarak indirme',
+      'Albüme basılacakları kalple seçin, sınır kontrolü kendiliğinden',
       'Onayladığınızda fotoğrafçınıza anında bildirim',
     ],
+    cta: ['/musteri/kayit', 'Müşteri hesabı açın'],
   },
 };
 
 const FEATURES = [
-  ['upload', 'Önce önizleme', 'Yavaş salon internetinde bile fotoğraf beklemeden yayında; orijinaller arkadan gider.'],
-  ['face', 'Yüz tanıma', 'Selfie ile eşleştirme; başka birinin fotoğrafı size görünmez.'],
-  ['bell', 'Anlık bildirim', 'Tekrar çekim ve satış bildirimleri ses ve titreşimle telefonunuzda.'],
-  ['heart', 'Albüm seçimi', 'Gelin ve damat sitede seçer, onaylar, kilitler.'],
-  ['zip', 'Toplu teslim', 'Tüm fotoğraflar ya da albüm seçimi tek zip dosyası.'],
-  ['shield', 'KVKK uyumlu', 'Açık rıza, selfie saklamama, süre dolunca otomatik silme.'],
+  ['upload', 'Önce önizleme', 'Salonun interneti yavaş olsa da fotoğraf beklemeden yayında; orijinaller arkadan gider'],
+  ['face', 'Yüz tanıma', 'Selfie ile eşleştirme platformun kendi sunucusunda yapılır; başkasının fotoğrafı size görünmez'],
+  ['bell', 'Anlık bildirim', 'Tekrar çekim ve satış bildirimleri sesli olarak telefonunuzda'],
+  ['heart', 'Albüm seçimi', 'Gelin ve damat sitede seçer, onaylar, kilitler'],
+  ['zip', 'Toplu teslim', 'Tüm fotoğraflar ya da albüm seçimi tek dosyada'],
+  ['shield', 'KVKK', 'Açık rıza, selfie saklamama, süre dolunca kendiliğinden silme'],
 ];
 
 const PLANS = [
@@ -214,9 +189,16 @@ const FAQ = [
   ['Misafirlerin uygulama indirmesi gerekiyor mu?', 'Hayır. Masadaki QR kod tarayıcıda açılır; selfie de tarayıcıdan çekilir.'],
   [
     'Selfie ve yüz verisi ne oluyor?',
-    'Selfie hiçbir yere kaydedilmez, yalnızca bellekte işlenir. Yüz izi açık rızayla, etkinlik süresince tutulur; misafir istediği an silebilir.',
+    'Selfie hiçbir yere kaydedilmez, yalnızca bellekte işlenir. Yüz izi açık rızayla ve yalnızca o etkinlik için tutulur; misafir istediği an silebilir, galerinin süresi dolunca kendiliğinden silinir.',
   ],
-  ['Ödeme nasıl alınıyor?', 'iyzico ile. Kart bilgisi platforma hiç gelmez; ödeme doğrulanmadan indirme açılmaz.'],
+  [
+    'Ödemeyi kim alıyor?',
+    'Satıcı fotoğrafçıdır; ödeme lisanslı ödeme kuruluşu iyzico üzerinden alınır ve kart bilgisi platforma hiç gelmez. Misafir ödemeden önce ön bilgilendirme formunu ve mesafeli satış sözleşmesini onaylar.',
+  ],
+  [
+    'Misafir satın aldığı fotoğrafı iade edebilir mi?',
+    'Anında teslim edilen dijital içerikte cayma hakkı yoktur ve misafir bunu ödeme ekranında onaylar. Dosya açılmıyor ya da eksikse ücret iade edilir.',
+  ],
   ['Salonda internet zayıfsa?', 'Yükleyici kuyruğa alır, bağlantı gelince kaldığı yerden devam eder; aynı fotoğrafı iki kez yüklemez.'],
 ];
 
@@ -225,97 +207,66 @@ export default function Landing() {
   const customer = !!customerAuth.token;
   const startTour = useTour('landing', TOUR);
   const [aud, setAud] = useState('studio');
-  const [scrolled, setScrolled] = useState(false);
-  const top = useRef(null);
-  useReveal();
-  useEffect(() => {
-    const on = () => setScrolled(window.scrollY > 12);
-    on();
-    window.addEventListener('scroll', on, { passive: true });
-    return () => window.removeEventListener('scroll', on);
-  }, []);
   const a = AUDIENCE[aud];
+  const startTo = loggedIn ? '/panel' : '/studyo/kayit';
 
   return (
     <div className="lp">
-      <header className={`lp-top ${scrolled ? 'scrolled' : ''}`} ref={top}>
+      <header className="lp-top">
         <div className="lp-container lp-top-in">
           <Logo />
-          <nav className="lp-nav">
+          <nav className="lp-nav" aria-label="Sayfa bölümleri">
             <a href="#nasil">Nasıl çalışır</a>
             <a href="#kimler">Kimler için</a>
             <a href="#fiyat">Fiyatlar</a>
-            <a href="#sss">SSS</a>
+            <a href="#sss">Sorular</a>
           </nav>
-          <div className="row">
-            <Link className="btn ghost sm" to={customer ? '/musteri' : '/musteri/giris'} data-tour="customer-login">
+          <div className="lp-top-actions">
+            <Link className="lp-textlink" to={customer ? '/musteri' : '/musteri/giris'} data-tour="customer-login">
               {customer ? 'Galerilerim' : 'Müşteri girişi'}
             </Link>
-            <Link className="btn primary sm" to={loggedIn ? '/panel' : '/studyo/giris'} data-tour="studio-login">
-              {loggedIn ? 'Stüdyo panelim' : 'Stüdyo girişi'}
+            <Link className="lp-textlink" to={loggedIn ? '/panel' : '/studyo/giris'} data-tour="studio-login">
+              {loggedIn ? 'Panelim' : 'Stüdyo girişi'}
+            </Link>
+            <Link className="lp-btn lp-btn-primary lp-btn-sm" to={startTo}>
+              Hesap açın
             </Link>
           </div>
         </div>
       </header>
 
-      {/* ------------------------------------------------ hero */}
+      {/* ------------------------------------------------ hero: gerçek bir düğün masası sahnesi + ürünün kendisi */}
       <section className="lp-hero">
-        <div className="lp-bg" aria-hidden>
-          <span className="lp-blob b1" />
-          <span className="lp-blob b2" />
-          <span className="lp-blob b3" />
-        </div>
+        <img className="lp-hero-bg" src={img('glasses')} alt="" fetchPriority="high" width="1200" height="800" />
         <div className="lp-container lp-hero-in">
           <div className="lp-hero-text">
-            <span className="lp-pill">
-              <i /> Düğün ve etkinlik fotoğrafçıları için
-            </span>
-            <h1>
-              Fotoğrafı basmadan <em>satın</em>,
-              <br />
-              anı kaçmadan teslim edin.
-            </h1>
+            <h1>Düğünde çekilen fotoğraf, iki saniyede misafirin telefonunda</h1>
             <p className="lp-lead">
-              Çektiğiniz kare saniyeler içinde misafirin telefonunda. QR kodu okutur, selfie çeker, kendi fotoğraflarını bulur, beğendiğini
-              satın alır. Beğenmediğini o an tekrar çektirir.
+              Misafir masadaki karekodu okutur, selfie çeker ve yalnızca kendi fotoğraflarını görür. Beğendiğini satın alır. Siz de baskı
+              masrafı yerine satış geliri görürsünüz.
             </p>
             <div className="lp-cta">
-              <Link className="btn lp-btn-gold lg" to={loggedIn ? '/panel' : '/studyo/kayit'} data-tour="hero-start">
-                Ücretsiz başlayın
+              <Link className="lp-btn lp-btn-primary lp-btn-lg" to={startTo} data-tour="hero-start">
+                Stüdyo hesabı açın
               </Link>
-              <a className="btn lg lp-btn-ghost" href="#nasil">
-                Nasıl çalışır?
+              <a className="lp-btn lp-btn-quiet lp-btn-lg" href="#nasil">
+                Nasıl çalışır
               </a>
             </div>
-            <ul className="lp-trust">
-              <li>
-                <Icon name="check" size={16} /> Uygulama gerekmez
-              </li>
-              <li>
-                <Icon name="check" size={16} /> KVKK uyumlu
-              </li>
-              <li>
-                <Icon name="check" size={16} /> iyzico güvencesi
-              </li>
-            </ul>
           </div>
           <LivePhone />
         </div>
       </section>
 
       {/* ------------------------------------------------ rakamlar */}
-      <section className="lp-container lp-stats lp-reveal">
+      <section className="lp-container lp-facts" aria-label="Rakamlarla">
         <div>
           <b>2 sn</b>
-          <span>çekimden misafirin ekranına</span>
+          <span>çekimden misafirin ekranına, ortalama</span>
         </div>
         <div>
           <b>0 ₺</b>
           <span>baskı ve kâğıt masrafı</span>
-        </div>
-        <div>
-          <b>3 adım</b>
-          <span>misafirin fotoğraflarına ulaşması</span>
         </div>
         <div>
           <b>%85</b>
@@ -326,18 +277,17 @@ export default function Landing() {
       {/* ------------------------------------------------ nasıl çalışır */}
       <section id="nasil" className="lp-section">
         <div className="lp-container">
-          <div className="lp-head lp-reveal">
-            <span className="lp-kicker">Nasıl çalışır</span>
+          <div className="lp-head">
             <h2>Düğün gecesi, beş adımda</h2>
             <p>Fotoğrafçının iş akışı değişmez; sistem arka planda çalışır.</p>
           </div>
           <ol className="lp-steps">
             {STEPS.map(([ic, t, d], i) => (
-              <li key={t} className="lp-reveal" style={{ transitionDelay: `${i * 80}ms` }}>
+              <li key={t}>
+                <span className="lp-step-no">{i + 1}</span>
                 <span className="lp-step-ic">
                   <Icon name={ic} />
                 </span>
-                <span className="lp-step-no">{String(i + 1).padStart(2, '0')}</span>
                 <h3>{t}</h3>
                 <p>{d}</p>
               </li>
@@ -347,51 +297,40 @@ export default function Landing() {
       </section>
 
       {/* ------------------------------------------------ masadaki QR kart */}
-      <section className="lp-section">
-        <div className="lp-container lp-qr-in">
-          <div className="lp-qr-scene lp-reveal" style={{ backgroundImage: `url(${ph(P.table)})` }}>
+      <section className="lp-section lp-tint">
+        <div className="lp-container lp-split">
+          <div className="lp-qr-scene" style={{ backgroundImage: `url(${img('table')})` }}>
             <div className="lp-tent" aria-label="Örnek QR masa kartı">
-              <span className="lp-tent-kicker">Ayşe &amp; Mehmet · 14.06</span>
+              <span className="lp-tent-kicker">Ayşe &amp; Mehmet · 14 Haziran</span>
               <div className="lp-tent-qr">
-                <QRCodeSVG value={`${window.location.origin}/#nasil`} size={132} bgColor="#ffffff" fgColor="#16120f" level="M" />
+                <QRCodeSVG value={`${window.location.origin}/#nasil`} size={128} bgColor="#ffffff" fgColor="#1f1b16" level="M" />
               </div>
-              <b>Masa 12</b>
+              <TableTag />
               <small>Okutun, selfie çekin, fotoğraflarınızı bulun</small>
-              <span className="lp-tent-demo">örnek kart</span>
             </div>
           </div>
-          <div className="lp-reveal">
-            <span className="lp-kicker">Masadaki kart</span>
-            <h2>Her masaya bir QR, her misafire kendi galerisi</h2>
-            <p className="lp-qr-text">
-              Panelden kartları tek tıkla yazdırın. Her kart kendi masasını bilir; tekrar çekim isteği geldiğinde hangi masaya gideceğinizi
-              görürsünüz. Bu örnek kodu telefonunuzla okutabilirsiniz.
+          <div>
+            <h2>Her masaya bir karekod, her misafire kendi galerisi</h2>
+            <p className="lp-body">
+              Kartları panelden yazdırın. Her kart kendi masasını bilir; tekrar çekim isteği geldiğinde hangi masaya gideceğinizi
+              görürsünüz. Soldaki örnek kodu telefonunuzla okutabilirsiniz.
             </p>
-            <ul className="lp-trust dark">
-              <li>
-                <Icon name="check" size={16} /> Yazdırmaya hazır masa kartları
-              </li>
-              <li>
-                <Icon name="check" size={16} /> Masa numarası kodun içinde
-              </li>
-            </ul>
           </div>
         </div>
       </section>
 
-      {/* ------------------------------------------------ galeri */}
-      <section className="lp-section lp-soft">
+      {/* ------------------------------------------------ misafirin gördüğü */}
+      <section className="lp-section">
         <div className="lp-container">
-          <div className="lp-head lp-reveal">
-            <span className="lp-kicker">Misafirin gördüğü</span>
+          <div className="lp-head">
             <h2>Filigranlı önizleme, tek dokunuşla satın alma</h2>
-            <p>Misafir yalnızca kendi olduğu kareleri görür; beğendiğini sepete ekler. (Örnek görseller.)</p>
+            <p>Misafir yalnızca içinde olduğu kareleri görür ve beğendiğini sepete ekler. Görseller örnektir.</p>
           </div>
           <div className="lp-gallery">
-            {[P.couple, P.dance, P.glasses, P.kiss, P.room, P.toast].map((id, i) => (
-              <figure key={id} className={`lp-gal lp-reveal g${i}`} style={{ transitionDelay: `${(i % 3) * 80}ms` }}>
-                <img src={ph(id)} alt="" loading="lazy" />
-                <span className="lp-wm big">ÖNİZLEME</span>
+            {['couple', 'dance', 'glasses', 'kiss', 'room', 'toast'].map((n, i) => (
+              <figure key={n} className={`lp-gal g${i}`}>
+                <img src={img(n)} alt="" loading="lazy" />
+                <span className="lp-wm lp-wm-lg">Önizleme</span>
                 <figcaption>
                   <span>#{1042 + i * 7}</span>
                   <span className="lp-gal-price">150 ₺</span>
@@ -404,53 +343,55 @@ export default function Landing() {
 
       {/* ------------------------------------------------ kimler için */}
       <section id="kimler" className="lp-section lp-dark">
-        <div className="lp-container lp-aud">
-          <div className="lp-reveal">
-            <span className="lp-kicker light">Kimler için</span>
+        <div className="lp-container lp-split">
+          <div>
             <h2>Herkes kazanır</h2>
-            <div className="lp-tabs" role="tablist">
+            <div className="lp-tabs" role="tablist" aria-label="Kimler için">
               {Object.entries(AUDIENCE).map(([k, v]) => (
                 <button key={k} role="tab" aria-selected={aud === k} className={aud === k ? 'on' : ''} onClick={() => setAud(k)}>
                   {v.label}
                 </button>
               ))}
             </div>
-          </div>
-          <div className="lp-aud-card lp-reveal" key={aud}>
-            <img className="lp-aud-img" src={ph(a.img)} alt="" loading="lazy" />
-            <h3>{a.title}</h3>
-            <ul>
+            <h3 className="lp-aud-title">{a.title}</h3>
+            <ul className="lp-checks">
               {a.points.map((p) => (
                 <li key={p}>
-                  <span>
-                    <Icon name="check" size={16} />
-                  </span>
+                  <Icon name="check" size={16} />
                   {p}
                 </li>
               ))}
             </ul>
-            <Link className="btn lp-btn-gold" to={aud === 'couple' ? '/musteri/kayit' : aud === 'studio' ? '/studyo/kayit' : '#nasil'}>
-              {aud === 'couple' ? 'Müşteri hesabı açın' : aud === 'studio' ? 'Stüdyo hesabı açın' : 'Nasıl çalıştığını görün'}
-            </Link>
+            {a.cta[0].startsWith('#') ? (
+              <a className="lp-btn lp-btn-light" href={a.cta[0]}>
+                {a.cta[1]}
+              </a>
+            ) : (
+              <Link className="lp-btn lp-btn-light" to={a.cta[0]}>
+                {a.cta[1]}
+              </Link>
+            )}
           </div>
+          <img className="lp-aud-img" src={img(a.img)} alt="" loading="lazy" key={a.img} />
         </div>
       </section>
 
       {/* ------------------------------------------------ özellikler */}
       <section className="lp-section">
         <div className="lp-container">
-          <div className="lp-head lp-reveal">
-            <span className="lp-kicker">Özellikler</span>
+          <div className="lp-head">
             <h2>Bir düğün için gereken her şey</h2>
           </div>
           <div className="lp-features">
-            {FEATURES.map(([ic, t, d], i) => (
-              <div key={t} className="lp-feature lp-reveal" style={{ transitionDelay: `${(i % 3) * 80}ms` }}>
+            {FEATURES.map(([ic, t, d]) => (
+              <div key={t} className="lp-feature">
                 <span className="lp-feature-ic">
                   <Icon name={ic} />
                 </span>
-                <h3>{t}</h3>
-                <p>{d}</p>
+                <div>
+                  <h3>{t}</h3>
+                  <p>{d}</p>
+                </div>
               </div>
             ))}
           </div>
@@ -458,23 +399,24 @@ export default function Landing() {
       </section>
 
       {/* ------------------------------------------------ fiyatlar */}
-      <section id="fiyat" className="lp-section lp-soft">
+      <section id="fiyat" className="lp-section lp-tint">
         <div className="lp-container">
-          <div className="lp-head lp-reveal">
-            <span className="lp-kicker">Fiyatlar</span>
+          <div className="lp-head">
             <h2>Masraf değil, gelir</h2>
             <p>
-              Misafire satışta fotoğraf başına önerilen fiyat <b>150 ₺</b> (fiyatı siz belirlersiniz, platform payı %15). Üçer fotoğraf alan
-              dört misafir, Profesyonel planın aylık ücretini karşılar.
+              Misafire satışta önerilen fiyat fotoğraf başına 150 ₺; fiyatı siz belirlersiniz, platform payı %15. Üçer fotoğraf alan dört
+              misafir, Profesyonel planın aylık ücretini karşılar.
             </p>
           </div>
           <div className="lp-plans">
             {PLANS.map(([name, price, quota, items, featured]) => (
-              <div key={name} className={`lp-plan lp-reveal ${featured ? 'featured' : ''}`}>
-                {featured && <span className="lp-plan-tag">En çok tercih edilen</span>}
-                <h3>{name}</h3>
+              <div key={name} className={`lp-plan ${featured ? 'featured' : ''}`}>
+                <div className="lp-plan-head">
+                  <h3>{name}</h3>
+                  {featured && <span className="lp-plan-note">Önerilen</span>}
+                </div>
                 <div className="lp-price">
-                  {price.toLocaleString('tr-TR')} ₺<small>/ay</small>
+                  {price.toLocaleString('tr-TR')} ₺<small> / ay</small>
                 </div>
                 <div className="lp-quota">{quota} depolama</div>
                 <ul>
@@ -484,25 +426,25 @@ export default function Landing() {
                     </li>
                   ))}
                 </ul>
-                <Link className={`btn block ${featured ? 'lp-btn-gold' : ''}`} to="/studyo/kayit">
-                  Başlayın
+                <Link className={`lp-btn ${featured ? 'lp-btn-primary' : 'lp-btn-quiet'}`} to={startTo}>
+                  Bu planla başlayın
                 </Link>
               </div>
             ))}
           </div>
+          <p className="lp-fine">Planınızı dilediğiniz zaman panelden değiştirebilirsiniz; depolama kotası hemen güncellenir.</p>
         </div>
       </section>
 
-      {/* ------------------------------------------------ SSS */}
+      {/* ------------------------------------------------ sorular */}
       <section id="sss" className="lp-section">
         <div className="lp-container lp-faq-wrap">
-          <div className="lp-head left lp-reveal">
-            <span className="lp-kicker">Sık sorulan sorular</span>
-            <h2>Aklınızdakiler</h2>
+          <div className="lp-head left">
+            <h2>Sık sorulan sorular</h2>
           </div>
           <div className="lp-faq">
             {FAQ.map(([q, ans]) => (
-              <details key={q} className="lp-reveal">
+              <details key={q}>
                 <summary>{q}</summary>
                 <p>{ans}</p>
               </details>
@@ -511,17 +453,17 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* ------------------------------------------------ çağrı */}
-      <section className="lp-container lp-final lp-reveal">
+      {/* ------------------------------------------------ son çağrı */}
+      <section className="lp-container lp-final">
         <div>
-          <h2>Bir sonraki düğünde deneyin</h2>
-          <p>Hesap açmak bir dakika. İlk etkinliğinizi kurun, QR kartlarınızı yazdırın.</p>
+          <h2>Bir sonraki düğününüzde deneyin</h2>
+          <p>Hesap açmak bir dakika sürer. İlk etkinliğinizi kurun, QR kartlarınızı yazdırın.</p>
         </div>
-        <div className="row">
-          <Link className="btn lp-btn-gold lg" to="/studyo/kayit">
+        <div className="lp-cta">
+          <Link className="lp-btn lp-btn-light lp-btn-lg" to={startTo}>
             Stüdyo hesabı açın
           </Link>
-          <Link className="btn lg lp-btn-light" to="/musteri/giris">
+          <Link className="lp-btn lp-btn-ghost-dark lp-btn-lg" to="/musteri/giris">
             Galerime gir
           </Link>
         </div>
@@ -529,20 +471,38 @@ export default function Landing() {
 
       <footer className="lp-footer">
         <div className="lp-container lp-footer-in">
-          <Logo />
-          <div className="small muted">
-            © {new Date().getFullYear()} Anıkare · Harun Can Eliaçık ve Rümeysa Yücel. Tüm hakları saklıdır.
-            <br />
-            Tanıtım fotoğrafları:{' '}
+          <div className="lp-footer-brand">
+            <Logo />
+            <p>Düğün fotoğrafı, anında misafirde</p>
+          </div>
+          <div className="lp-footer-cols">
+            <div>
+              <b>Ürün</b>
+              <a href="#nasil">Nasıl çalışır</a>
+              <a href="#fiyat">Fiyatlar</a>
+              <a href="#sss">Sorular</a>
+            </div>
+            <div>
+              <b>Hesap</b>
+              <Link to="/studyo/giris">Stüdyo girişi</Link>
+              <Link to="/musteri/giris">Müşteri girişi</Link>
+              <Link to="/studyo/kayit">Stüdyo hesabı açın</Link>
+            </div>
+            <div>
+              <b>Yasal</b>
+              <LegalLinks className="lp-footer-legal" />
+            </div>
+          </div>
+        </div>
+        <div className="lp-container lp-footer-bottom">
+          <span>© {new Date().getFullYear()} Anıkare · Harun Can Eliaçık ve Rümeysa Yücel. Tüm hakları saklıdır.</span>
+          <span>
+            Tanıtım fotoğrafları{' '}
             <a href="https://unsplash.com/license" target="_blank" rel="noreferrer">
               Unsplash Lisansı
-            </a>
-          </div>
-          <div className="row small">
-            <Link to="/studyo/giris">Stüdyo</Link>
-            <Link to="/musteri/giris">Müşteri</Link>
-            <a href="#sss">SSS</a>
-          </div>
+            </a>{' '}
+            ile kullanılmıştır
+          </span>
         </div>
       </footer>
       <TourButton onClick={startTour} />

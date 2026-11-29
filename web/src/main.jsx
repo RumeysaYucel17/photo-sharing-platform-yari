@@ -4,6 +4,8 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import 'react-photo-album/rows.css';
 import 'yet-another-react-lightbox/styles.css';
 import 'driver.js/dist/driver.css';
+import '@fontsource-variable/inter';
+import '@fontsource-variable/fraunces';
 import './styles.css';
 
 import Landing from './pages/Landing.jsx';
@@ -16,6 +18,8 @@ import OrderPage from './pages/guest/OrderPage.jsx';
 import CoupleGallery from './pages/couple/CoupleGallery.jsx';
 import Admin from './pages/admin/Admin.jsx';
 import Engineering from './pages/Engineering.jsx';
+import Legal from './pages/Legal.jsx';
+import CookieNotice from './components/CookieNotice.jsx';
 
 function NotFound() {
   return (
@@ -50,8 +54,11 @@ createRoot(document.getElementById('root')).render(
         {/* Mühendislik görünümü yalnızca yöneticiye açık; müşteriler görmez */}
         <Route path="/admin/muhendislik" element={<Engineering />} />
         <Route path="/muhendislik" element={<Navigate to="/admin/muhendislik" replace />} />
+        <Route path="/yasal" element={<Legal />} />
+        <Route path="/yasal/:doc" element={<Legal />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
+      <CookieNotice />
     </BrowserRouter>
   </React.StrictMode>,
 );

@@ -308,6 +308,14 @@ export const requirements = [
     ['api/eslint.config.js', 'web/eslint.config.js', 'face/ruff.toml'],
     [CI],
   ),
+  nfr(
+    'NFR-15',
+    'Yasal uyum',
+    'Must',
+    'Kayıtta kullanım koşulları onayı, satışta ön bilgilendirme ve mesafeli satış sözleşmesi onayı alınır ve sürümüyle kaydedilir; satıcı bilgileri gösterilir',
+    ['api/src/routes/auth.js', 'api/src/routes/customer.js', 'api/src/routes/guest.js', 'api/src/lib/legal.js', 'web/src/pages/Legal.jsx'],
+    [IT, E2E],
+  ),
 
   // ------------------------------------------------------------------ Genişletilmiş (Tablo 12)
   ext(

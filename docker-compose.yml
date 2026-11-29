@@ -1,6 +1,10 @@
-# Fotoğraf Paylaşım Platformu - tek sunucuda tüm sistem
+# Anıkare - tek sunucuda tüm sistem
 #   cp .env.example .env   (değerleri doldurun)
 #   docker compose up -d --build
+#
+# Bellek bütçesi (4 GB RAM + 4 GB takas alanı olan sunucuda): her servisin üst sınırı var; biri şişerse yalnızca
+# o servis yeniden başlar, sunucunun tamamı kilitlenmez. Toplam sınırlar RAM'den büyük olabilir, çünkü servisler
+# aynı anda tavana çıkmaz.
 services:
   db:
     image: pgvector/pgvector:pg16
@@ -9,6 +13,7 @@ services:
       POSTGRES_USER: photoshare
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD gerekli}
       POSTGRES_DB: photoshare
+    mem_limit: 1g
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./db/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
@@ -20,7 +25,9 @@ services:
   redis:
     image: redis:7-alpine
     restart: unless-stopped
-    command: ["redis-server", "--appendonly", "yes"]
+    # BullMQ kuyruğu silinmesin diye "noeviction": bellek dolarsa yeni iş reddedilir, eski işler kaybolmaz
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "256mb", "--maxmemory-policy", "noeviction"]
+    mem_limit: 320m
     volumes:
       - redisdata:/data
     healthcheck:
@@ -37,6 +44,9 @@ services:
     restart: unless-stopped
     environment:
       FACE_BACKEND: ${FACE_BACKEND:-insightface}
+      # Model ~1 GB; iş parçacığı sayısını sınırlamak ani bellek ve CPU sıçramalarını önler
+      OMP_NUM_THREADS: "2"
+    mem_limit: 1600m
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://localhost:8000/health"]
       interval: 15s
@@ -71,6 +81,9 @@ services:
       REDIS_URL: redis://redis:6379
       FACE_SERVICE_URL: http://face:8000
       STORAGE_LOCAL_DIR: /data/storage
+      # Node.js yığın sınırı: bellek sızıntısında süreç kendini temiz kapatır, Docker yeniden başlatır
+      NODE_OPTIONS: --max-old-space-size=512
+    mem_limit: 768m
     volumes:
       - storage:/data/storage
     depends_on:
@@ -104,6 +117,7 @@ services:
       BACKUP_KEEP_WEEKS: 4
       BACKUP_KEEP_MONTHS: 6
       TZ: Europe/Istanbul
+    mem_limit: 256m
     volumes:
       - ./backups:/backups
     depends_on:
@@ -117,6 +131,7 @@ services:
     restart: unless-stopped
     environment:
       DOMAIN: ${DOMAIN:-localhost}
+    mem_limit: 192m
     ports:
       - "80:80"
       - "443:443"
