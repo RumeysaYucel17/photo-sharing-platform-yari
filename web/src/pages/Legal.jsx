@@ -28,9 +28,20 @@ const TITLES = {
   basvuru: 'KVKK kapsamındaki haklarınız ve başvuru',
 };
 
+// İşletmeci kimliği: şirket kurulmadan önce kurucular (gerçek kişi); boş alanlar hiç yazılmaz
 const Op = () => (
   <>
-    {C.title} ({C.brand}), {C.address}, {C.taxOffice} V.D. {C.taxId}, MERSİS {C.mersis}, e-posta {C.email}, KEP {C.kep}
+    {[
+      `${C.title} (${C.brand})`,
+      C.address,
+      C.taxId && `${C.taxOffice ? `${C.taxOffice} V.D. ` : ''}${C.taxId}`,
+      C.mersis && `MERSİS ${C.mersis}`,
+      `e-posta ${C.email}`,
+      C.kep && `KEP ${C.kep}`,
+      C.phone && `telefon ${C.phone}`,
+    ]
+      .filter(Boolean)
+      .join(', ')}
   </>
 );
 
@@ -202,6 +213,14 @@ function Kullanim() {
         bildirime destek olur. Galeri süresi dolduğunda veya hesap kapatıldığında veriler silinir.
       </p>
       <h2>4. Ücretler</h2>
+      {C.pilot && (
+        <p>
+          <b>Pilot dönem.</b> {C.brand} şu an seçilmiş stüdyolarla ücretsiz pilot olarak çalışır. Pilot süresince stüdyodan abonelik ücreti
+          veya başka bir bedel alınmaz; depolama Pilot planının kotasıyla sınırlıdır. Ücretli döneme geçmeden en az 30 gün önce stüdyoya
+          e-postayla bildirilir; stüdyo ücretli plana geçmezse hesabı ve verileri bu koşullardaki gibi silinir. Pilot hizmet "olduğu gibi"
+          sunulur; buna karşın veri güvenliği ve KVKK yükümlülükleri ücretli dönemle aynıdır.
+        </p>
+      )}
       <p>
         Abonelik ücretleri fiyatlar sayfasında yazar. Misafir ödemesi doğrudan fotoğrafçıya yapıldığında platform satıştan pay almaz ve
         paraya aracılık etmez; satışın faturasını veya fişini fotoğrafçı düzenler. Kartla ödeme açıldığında platform hizmet bedeli olarak
@@ -363,8 +382,8 @@ function Basvuru() {
       <h2>Nasıl başvurulur</h2>
       <p>
         Başvurunuzu Veri Sorumlusuna Başvuru Usul ve Esasları Hakkında Tebliğ'e uygun olarak; kimliğinizi doğrulayan bilgilerle birlikte
-        yazılı olarak {C.address} adresine, kayıtlı elektronik posta ile {C.kep} adresine veya sistemde kayıtlı e-posta adresinizden{' '}
-        {C.email} adresine gönderebilirsiniz. Başvurular en geç 30 gün içinde ücretsiz yanıtlanır.
+        yazılı olarak {C.address} adresine, {C.kep ? `kayıtlı elektronik posta ile ${C.kep} adresine ` : ''}veya sistemde kayıtlı e-posta
+        adresinizden {C.email} adresine gönderebilirsiniz. Başvurular en geç 30 gün içinde ücretsiz yanıtlanır.
       </p>
       <h2>Hemen yapabilecekleriniz</h2>
       <ul>

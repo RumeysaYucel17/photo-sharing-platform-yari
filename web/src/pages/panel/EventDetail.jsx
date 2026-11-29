@@ -424,9 +424,11 @@ function SettingsTab({ ev, onSaved }) {
           </label>
         </div>
         <div className="card stack">
-          <h3 className="serif">Canlı yükleyici</h3>
+          <h3 className="serif">Arka planda yükleyici (isteğe bağlı)</h3>
           <p className="small muted" style={{ margin: 0 }}>
-            Düğünde laptop’ta çalışır; kartı aktardığınız klasörü izler, yeni fotoğrafları otomatik yükler. İnternet kesilirse sıraya alır.
+            Çoğu çekim için “Fotoğraflar” sekmesindeki <b>Klasörü canlı izle</b> yeterlidir, kurulum istemez. Bu program ise tarayıcı
+            kapalıyken de çalışır: klasörü izler, internet kesilirse sıraya alır, bilgisayar yeniden açılsa da kaldığı yerden devam eder.
+            Bilgisayarda Node.js kurulu olmalıdır.
           </p>
           <div className="small muted">Yükleme anahtarı</div>
           <div className="mono" style={{ background: '#f5f0e8', padding: 10, borderRadius: 8 }}>

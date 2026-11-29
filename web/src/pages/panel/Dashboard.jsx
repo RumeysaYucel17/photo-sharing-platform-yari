@@ -369,7 +369,8 @@ function PlanModal({ current, onClose, onSaved }) {
           </div>
         ))}
         <p className="small muted" style={{ margin: 0 }}>
-          Abonelik ücretlendirmesi bu sürümde kapsam dışıdır; plan değişikliği depolama kotasını hemen günceller.
+          Pilot döneminde hesaplar ücretsizdir ve plan değiştirilemez; daha fazla alan gerekiyorsa bize yazın. Ücretli dönemde plan
+          değişikliği depolama kotasını hemen günceller.
         </p>
       </div>
     </Modal>

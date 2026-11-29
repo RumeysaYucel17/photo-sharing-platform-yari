@@ -15,6 +15,7 @@ import { auth, customerAuth } from '../api.js';
 import { Logo, TourButton } from '../components/ui.jsx';
 import { useTour } from '../tour.js';
 import { LegalLinks } from './Legal.jsx';
+import { company } from '../legal/company.js';
 import './landing.css';
 
 const TOUR = [
@@ -432,7 +433,11 @@ export default function Landing() {
               </div>
             ))}
           </div>
-          <p className="lp-fine">Planınızı dilediğiniz zaman panelden değiştirebilirsiniz; depolama kotası hemen güncellenir.</p>
+          <p className="lp-fine">
+            {company.pilot
+              ? 'Pilot döneminde stüdyo hesapları ücretsizdir; yukarıdaki fiyatlar pilottan sonra geçerli olacak fiyatlardır ve geçişten en az 30 gün önce bildirilir.'
+              : 'Planınızı dilediğiniz zaman panelden değiştirebilirsiniz; depolama kotası hemen güncellenir.'}
+          </p>
         </div>
       </section>
 

@@ -35,6 +35,13 @@ export const config = {
     signedUrlTtlSec: Number(env.SIGNED_URL_TTL_SEC || 3600),
   },
 
+  // Ücretsiz pilot: yeni stüdyolar ücretsiz "Pilot" planıyla başlar, ücretli plana geçemez.
+  // Şirket kurulup abonelik faturası kesilebilene kadar açık tutulur.
+  pilot: {
+    enabled: ['1', 'true', 'yes'].includes(String(env.PILOT_MODE || '').toLowerCase()),
+    quotaGb: Number(env.PILOT_QUOTA_GB || 50),
+  },
+
   payments: {
     // offline: misafir ödemeyi doğrudan fotoğrafçıya yapar (elden/IBAN); platform paraya dokunmaz, komisyon almaz
     provider: env.PAYMENT_PROVIDER || (env.IYZICO_API_KEY ? 'iyzico' : 'mock'),

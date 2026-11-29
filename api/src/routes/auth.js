@@ -2,6 +2,7 @@ import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import rateLimit from 'express-rate-limit';
 import { z } from 'zod';
+import { config } from '../config.js';
 import { one, many } from '../db.js';
 import { requireRole, sign } from '../lib/auth.js';
 import { HttpError } from '../lib/util.js';
@@ -102,6 +103,9 @@ r.get('/plans', requireRole('photographer', 'admin'), async (_req, res) => {
 
 r.put('/me/plan', requireRole('photographer'), async (req, res) => {
   const { planId } = z.object({ planId: z.number().int() }).parse(req.body);
+  if (config.pilot.enabled) {
+    throw new HttpError(409, 'Pilot döneminde plan değiştirilemez. Daha fazla alan gerekiyorsa bize yazın.');
+  }
   const plan = await one('SELECT * FROM subscription_plans WHERE plan_id = $1 AND is_active', [planId]);
   if (!plan) throw new HttpError(404, 'Plan bulunamadı');
   const usage = await one(

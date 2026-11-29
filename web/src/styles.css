@@ -949,6 +949,30 @@ table.table {
   overflow-wrap: anywhere;
 }
 
+.watch-card {
+  padding: 14px 16px;
+}
+.live-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: #2f9e5b;
+  vertical-align: middle;
+  animation: live-pulse 1.6s ease-in-out infinite;
+}
+@keyframes live-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .live-dot {
+    animation: none;
+  }
+}
+
 /* ---------------------------------------------------------------- çerez bildirimi */
 .cookie-notice {
   position: fixed;

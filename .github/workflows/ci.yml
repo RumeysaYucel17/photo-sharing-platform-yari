@@ -175,6 +175,8 @@ jobs:
           sed -i 's#^STORAGE_DRIVER=.*#STORAGE_DRIVER=local#; s#^PAYMENT_PROVIDER=.*#PAYMENT_PROVIDER=mock#' .env
           sed -i 's#^JWT_SECRET=.*#JWT_SECRET=ci-gizli-anahtar-0123456789#; s#^POSTGRES_PASSWORD=.*#POSTGRES_PASSWORD=ci-sifre#' .env
           sed -i 's#^ADMIN_EMAIL=.*#ADMIN_EMAIL=admin@ornek.com#; s#^ADMIN_PASSWORD=.*#ADMIN_PASSWORD=yonetici123#' .env
+          # Testler ücretli plan akışını sınar; pilot modu kapalı
+          sed -i "s#^PILOT_MODE=.*#PILOT_MODE=0#" .env
           echo "SELFIE_RATE_LIMIT=1000" >> .env
       - name: Sistemi başlat
         run: |
