@@ -38,7 +38,8 @@ export default function OrderPage() {
         const r = await api(`/g/${slug}/orders/${orderId}?key=${encodeURIComponent(key)}`);
         if (stop) return;
         setOrder(r.order);
-        if (r.order.status === 'pending') setTimeout(load, 2500);
+        // Kartla ödemede onay saniyeler içinde gelir; doğrudan ödemede fotoğrafçının onayı beklenir
+        if (r.order.status === 'pending') setTimeout(load, r.order.paymentMethod === 'offline' ? 8000 : 2500);
       } catch (e) {
         setErr(e);
       }
@@ -69,10 +70,30 @@ export default function OrderPage() {
       {!order && !err && <Spinner />}
       {order && (
         <span data-tour="order-status" className="badge">
-          {{ pending: 'Ödeme bekleniyor', paid: 'Ödendi', failed: 'Başarısız' }[order.status]}
+          {
+            { pending: 'Ödeme bekleniyor', paid: 'Ödendi', failed: order.paymentMethod === 'offline' ? 'İptal edildi' : 'Başarısız' }[
+              order.status
+            ]
+          }
         </span>
       )}
-      {order?.status === 'pending' && (
+      {order?.status === 'pending' && order.paymentMethod === 'offline' && (
+        <div className="card stack" data-tour="pay-to">
+          <p style={{ margin: 0 }}>
+            Ödemeyi <b>{order.payTo?.title}</b> adlı fotoğrafçıya yapın: <b>{tl(order.totalTl)}</b>
+          </p>
+          {order.payTo?.note && <p className="pay-note">{order.payTo.note}</p>}
+          <p className="small muted" style={{ margin: 0 }}>
+            Havale yapıyorsanız açıklamaya sipariş kodunu yazın: <b>{order.code}</b>
+            {order.payTo?.phone ? ` · Fotoğrafçı: ${order.payTo.phone}` : ''}
+          </p>
+          <p className="small muted" style={{ margin: 0 }}>
+            Fotoğrafçı ödemeyi onaylayınca bu sayfa kendiliğinden yenilenir ve fotoğraflarınız indirmeye açılır. Sayfayı kapatabilirsiniz;
+            aynı cihazdan tekrar açtığınızda kaldığınız yerden devam eder.
+          </p>
+        </div>
+      )}
+      {order?.status === 'pending' && order.paymentMethod !== 'offline' && (
         <div className="card empty">
           <Spinner />
           <p>Ödeme onayı bekleniyor…</p>
@@ -80,7 +101,11 @@ export default function OrderPage() {
       )}
       {order?.status === 'failed' && (
         <div className="card stack">
-          <div className="alert">Ödeme tamamlanamadı. Kartınızdan para çekilmedi.</div>
+          <div className="alert">
+            {order.paymentMethod === 'offline'
+              ? 'Bu sipariş fotoğrafçı tarafından iptal edildi.'
+              : 'Ödeme tamamlanamadı. Kartınızdan para çekilmedi.'}
+          </div>
           <Link className="btn primary block" to={`/e/${slug}`}>
             Fotoğraflarıma dön
           </Link>

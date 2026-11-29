@@ -8,7 +8,7 @@ import { ownEvent, requirePhotographer } from '../lib/auth.js';
 import { publish, subscribe } from '../lib/redis.js';
 import { cleanUrls } from '../lib/photoUrls.js';
 import { storage, keys } from '../lib/storage.js';
-import { HttpError, randomToken, slugify } from '../lib/util.js';
+import { HttpError, orderCode, randomToken, slugify } from '../lib/util.js';
 import { assertTransition, nextStates } from '../domain/stateMachines.js';
 import { DomainEvent } from '../domain/domainEvents.js';
 
@@ -266,10 +266,48 @@ r.get('/:eventId/orders', async (req, res) => {
       platformFeeTl: o.platform_fee,
       netTl: Math.round((o.total_amount - o.platform_fee) * 100) / 100,
       status: o.status,
+      paymentMethod: o.payment_method,
+      code: orderCode(o.order_id),
       createdAt: o.created_at,
       paidAt: o.paid_at,
     })),
   });
+});
+
+// Doğrudan ödeme (offline): misafir fotoğrafçıya ödedikten sonra fotoğrafçı siparişi onaylar ya da iptal eder.
+// Yalnızca bekleyen ve doğrudan ödemeli siparişler değişir; kartla ödenen siparişlere elle dokunulamaz.
+async function settleOffline(req, status) {
+  const e = await ownEvent(req);
+  const o = await one(
+    `UPDATE orders SET status = $3::varchar, paid_at = CASE WHEN $3::varchar = 'paid' THEN now() ELSE NULL END
+      WHERE order_id = $1 AND event_id = $2 AND payment_method = 'offline' AND status = 'pending' RETURNING *`,
+    [req.params.orderId, e.event_id, status],
+  );
+  if (!o) throw new HttpError(409, 'Sipariş bulunamadı ya da zaten sonuçlanmış');
+  await query(`UPDATE payments SET status = $2 WHERE order_id = $1 AND status = 'initiated'`, [
+    o.order_id,
+    status === 'paid' ? 'success' : 'failure',
+  ]);
+  if (status === 'paid') {
+    await publish(e.event_id, {
+      type: DomainEvent.ORDER_PAID,
+      orderId: o.order_id,
+      buyer: `${o.buyer_name} ${o.buyer_surname}`,
+      totalTl: o.total_amount,
+      text: `Ödeme onaylandı: ${o.buyer_name} ${Number(o.total_amount).toFixed(2)} TL`,
+    });
+  }
+  return o;
+}
+
+r.post('/:eventId/orders/:orderId/mark-paid', async (req, res) => {
+  const o = await settleOffline(req, 'paid');
+  res.json({ ok: true, status: o.status });
+});
+
+r.post('/:eventId/orders/:orderId/cancel', async (req, res) => {
+  const o = await settleOffline(req, 'failed');
+  res.json({ ok: true, status: o.status });
 });
 
 // ---------------------------------------------------------------- albüm seçimi

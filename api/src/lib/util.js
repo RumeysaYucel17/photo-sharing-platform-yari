@@ -18,6 +18,9 @@ export const toKurus = (tl) => Math.round(Number(tl) * 100);
 export const fromKurus = (k) => Math.round(k) / 100;
 export const priceStr = (tl) => Number(tl).toFixed(2);
 
+/** Misafirin ödeme açıklamasına yazacağı kısa sipariş kodu: UUID'nin ilk 8 hanesi, büyük harf */
+export const orderCode = (id) => String(id).replace(/-/g, '').slice(0, 8).toUpperCase();
+
 export class HttpError extends Error {
   constructor(status, message) {
     super(message);

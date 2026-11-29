@@ -2,7 +2,7 @@
  * Misafir akışı (masadaki QR kod -> /e/:slug)
  *  - Açık rıza + selfie -> yüz vektörü -> içinde olduğu fotoğraflar (filigranlı)
  *  - "Tekrar çekilmek istiyorum" -> fotoğrafçının paneline anlık bildirim
- *  - Sepet -> iyzico -> temiz, yüksek çözünürlüklü indirme
+ *  - Sepet -> iyzico (ya da fotoğrafçıya doğrudan ödeme + panel onayı) -> temiz, yüksek çözünürlüklü indirme
  */
 import { Router } from 'express';
 import multer from 'multer';
@@ -15,7 +15,7 @@ import { embedFaces } from '../lib/face.js';
 import { startCheckout } from '../lib/payments.js';
 import { cleanUrls, downloadUrl, watermarkUrls } from '../lib/photoUrls.js';
 import { publish } from '../lib/redis.js';
-import { HttpError, randomToken, sha256 } from '../lib/util.js';
+import { HttpError, orderCode, randomToken, sha256 } from '../lib/util.js';
 import { calcTotals, normalizePhone } from '../lib/pricing.js';
 import { DomainEvent } from '../domain/domainEvents.js';
 import { LEGAL_VERSION } from '../lib/legal.js';
@@ -27,6 +27,8 @@ const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 12 
 
 export const CONSENT_VERSION = 'v1';
 
+const offlineMode = () => config.payments.provider === 'offline';
+
 const selfieLimiter = rateLimit({
   windowMs: 10 * 60 * 1000,
   limit: Number(process.env.SELFIE_RATE_LIMIT || 20),
@@ -37,7 +39,7 @@ const selfieLimiter = rateLimit({
 
 async function eventBySlug(slug) {
   const e = await one(
-    `SELECT e.*, u.studio_name, u.phone AS seller_phone, u.seller_title, u.seller_tax_id, u.seller_tax_office, u.seller_address, u.seller_email
+    `SELECT e.*, u.studio_name, u.phone AS seller_phone, u.seller_title, u.seller_tax_id, u.seller_tax_office, u.seller_address, u.seller_email, u.seller_pay_note
        FROM events e JOIN users u ON u.user_id = e.photographer_id WHERE e.slug = $1`,
     [slug],
   );
@@ -98,6 +100,8 @@ r.get('/:slug', async (req, res) => {
         phone: e.seller_phone || '',
       },
       legalVersion: LEGAL_VERSION,
+      // offline: misafir fotoğrafçıya doğrudan öder; online: kartla (iyzico)
+      paymentMode: offlineMode() ? 'offline' : 'online',
     },
   });
 });
@@ -229,7 +233,8 @@ r.post('/:slug/checkout', async (req, res) => {
     pricePerPhoto: e.price_per_photo,
     bundlePrice: e.bundle_price,
     isBundle: b.bundle,
-    feePercent: config.payments.platformFeePercent,
+    // Doğrudan ödemede para platformdan geçmez; platform satıştan pay almaz (gelir yalnızca abonelik)
+    feePercent: offlineMode() ? 0 : config.payments.platformFeePercent,
   });
   if (t.total <= 0) throw new HttpError(400, 'Tutar sıfır olamaz');
 
@@ -237,8 +242,8 @@ r.post('/:slug/checkout', async (req, res) => {
   const { order, items } = await tx(async (c) => {
     const { rows } = await c.query(
       `INSERT INTO orders (event_id, session_id, buyer_name, buyer_surname, buyer_email, buyer_phone,
-                           total_amount, platform_fee, is_bundle, access_token_hash, agreements_version, agreed_at)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11, now()) RETURNING *`,
+                           total_amount, platform_fee, is_bundle, access_token_hash, agreements_version, agreed_at, payment_method)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11, now(), $12) RETURNING *`,
       [
         e.event_id,
         s.session_id,
@@ -251,6 +256,7 @@ r.post('/:slug/checkout', async (req, res) => {
         b.bundle,
         sha256(accessKey),
         LEGAL_VERSION,
+        offlineMode() ? 'offline' : 'online',
       ],
     );
     const its = [];
@@ -266,6 +272,15 @@ r.post('/:slug/checkout', async (req, res) => {
     `INSERT INTO payments (order_id, provider, provider_token, amount, currency, status) VALUES ($1,$2,$3,$4,'TRY','initiated')`,
     [order.order_id, checkout.provider, checkout.token, order.total_amount],
   );
+  if (order.payment_method === 'offline') {
+    await publish(e.event_id, {
+      type: DomainEvent.ORDER_CREATED,
+      orderId: order.order_id,
+      buyer: `${order.buyer_name} ${order.buyer_surname}`,
+      totalTl: order.total_amount,
+      text: `Ödeme bekleyen sipariş: ${order.buyer_name} ${Number(order.total_amount).toFixed(2)} TL`,
+    });
+  }
   res.status(201).json({ orderId: order.order_id, accessKey, paymentPageUrl: checkout.paymentPageUrl, provider: checkout.provider });
 });
 
@@ -275,7 +290,24 @@ r.get('/:slug/orders/:orderId', async (req, res) => {
   const key = String(req.query.key || req.headers['x-order-key'] || '');
   const o = await one('SELECT * FROM orders WHERE order_id = $1 AND event_id = $2', [req.params.orderId, e.event_id]);
   if (!o || !key || sha256(key) !== o.access_token_hash) throw new HttpError(404, 'Sipariş bulunamadı');
-  const out = { id: o.order_id, status: o.status, totalTl: o.total_amount, createdAt: o.created_at, paidAt: o.paid_at, items: [] };
+  const out = {
+    id: o.order_id,
+    code: orderCode(o.order_id),
+    status: o.status,
+    paymentMethod: o.payment_method,
+    totalTl: o.total_amount,
+    createdAt: o.created_at,
+    paidAt: o.paid_at,
+    items: [],
+  };
+  if (o.payment_method === 'offline' && o.status === 'pending') {
+    // Misafirin kime, nasıl ödeyeceği
+    out.payTo = {
+      title: e.seller_title || e.studio_name,
+      phone: e.seller_phone || '',
+      note: e.seller_pay_note || '',
+    };
+  }
   if (o.status === 'paid') {
     const rows = await many(
       `SELECT p.* FROM order_items i JOIN photos p ON p.photo_id = i.photo_id WHERE i.order_id = $1 ORDER BY p.created_at`,

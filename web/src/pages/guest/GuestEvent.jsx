@@ -479,6 +479,7 @@ function CheckoutModal({ slug, ev, headers, bundle, photoIds, count, total, onCl
   const [agree, setAgree] = useState(false);
   const bind = (k) => ({ value: v[k], onChange: (e) => setV({ ...v, [k]: e.target.value }) });
   const legal = (doc) => `/yasal/${doc}?e=${encodeURIComponent(slug)}`;
+  const offline = ev?.paymentMode === 'offline';
   const submit = async (e) => {
     e.preventDefault();
     setBusy(true);
@@ -539,15 +540,18 @@ function CheckoutModal({ slug, ev, headers, bundle, photoIds, count, total, onCl
             <a href={legal('mesafeli-satis')} target="_blank" rel="noreferrer">
               mesafeli satış sözleşmesini
             </a>{' '}
-            okudum, onaylıyorum. Fotoğrafların ödemeden hemen sonra indirmeye açılmasını istiyorum ve anında teslim edilen dijital içerikte
-            cayma hakkım olmadığını biliyorum.
+            okudum, onaylıyorum. Fotoğrafların ödeme onaylanır onaylanmaz indirmeye açılmasını istiyorum ve anında teslim edilen dijital
+            içerikte cayma hakkım olmadığını biliyorum.
           </span>
         </label>
         <button className="btn primary block lg" disabled={busy || !agree}>
-          {busy ? 'Ödeme sayfası açılıyor…' : `Kartla öde · ${tl(total)}`}
+          {busy ? 'Hazırlanıyor…' : offline ? `Siparişi oluştur · ${tl(total)}` : `Kartla öde · ${tl(total)}`}
         </button>
         <p className="small muted" style={{ margin: 0 }}>
-          Kart bilgileriniz bize gelmez; ödeme iyzico'nun güvenli sayfasında alınır. Verileriniz{' '}
+          {offline
+            ? `Ödemeyi doğrudan fotoğrafçıya (${ev?.seller?.title || ev?.studioName}) elden ya da havaleyle yaparsınız. Fotoğrafçı ödemeyi onaylayınca fotoğraflarınız sipariş sayfasında indirmeye açılır.`
+            : "Kart bilgileriniz bize gelmez; ödeme iyzico'nun güvenli sayfasında alınır."}{' '}
+          Verileriniz{' '}
           <a href="/yasal/aydinlatma" target="_blank" rel="noreferrer">
             aydınlatma metni
           </a>{' '}

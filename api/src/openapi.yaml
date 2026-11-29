@@ -848,6 +848,74 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /api/events/{eventId}/orders/{orderId}/mark-paid:
+    post:
+      tags:
+        - Etkinlik
+      summary: Doğrudan ödemeyi onayla (indirme açılır)
+      operationId: post_api_events_eventId_orders_orderId_mark_paid
+      x-requirements: FR-20
+      parameters:
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            type: string
+      security: *id001
+      responses:
+        '200':
+          description: Başarılı
+        '401':
+          description: Oturum gerekli / hatalı kimlik
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Sipariş bekleyen doğrudan ödemeli bir sipariş değil
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/events/{eventId}/orders/{orderId}/cancel:
+    post:
+      tags:
+        - Etkinlik
+      summary: Doğrudan ödemeli siparişi iptal et
+      operationId: post_api_events_eventId_orders_orderId_cancel
+      x-requirements: FR-20
+      parameters:
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            type: string
+      security: *id001
+      responses:
+        '200':
+          description: Başarılı
+        '401':
+          description: Oturum gerekli / hatalı kimlik
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Sipariş bekleyen doğrudan ödemeli bir sipariş değil
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /api/events/{eventId}/album:
     get:
       tags:
@@ -2172,6 +2240,10 @@ components:
         phone:
           type: string
           maxLength: 20
+        payNote:
+          type: string
+          maxLength: 300
+          description: Doğrudan ödeme talimatı (IBAN, alıcı adı); misafire sipariş sayfasında gösterilir
       required:
         - title
         - taxId

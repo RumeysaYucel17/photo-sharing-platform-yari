@@ -2,6 +2,8 @@
  * Ödeme sağlayıcıları.
  *  - iyzico : Ortak Ödeme Sayfası (Checkout Form). Sandbox anahtarlarıyla test edilir.
  *  - mock   : Geliştirme ortamı. Kart istemez, "ödendi" sayar. Üretimde KAPALI tutun.
+ *  - offline: Misafir fotoğrafçıya doğrudan öder (elden ya da IBAN). Sipariş "bekliyor" kalır,
+ *             fotoğrafçı panelden "ödendi" işaretleyince indirme açılır. Platform paraya dokunmaz.
  *
  * Not: Misafirin ödemesinden fotoğrafçıya otomatik pay aktarmak için iyzico
  * Pazaryeri (alt üye işyeri / subMerchant) gerekir; bu şirket kurulumu ister.
@@ -38,6 +40,14 @@ function verify(params, signature) {
  */
 export async function startCheckout({ order, items, event, buyerIp }) {
   const callbackUrl = `${config.apiPublicUrl}/api/payments/${config.payments.provider}/callback`;
+
+  if (config.payments.provider === 'offline') {
+    return {
+      provider: 'offline',
+      token: `offline_${order.order_id}`,
+      paymentPageUrl: `${config.publicUrl}/e/${event.slug}/siparis/${order.order_id}`,
+    };
+  }
 
   if (config.payments.provider === 'mock') {
     return {

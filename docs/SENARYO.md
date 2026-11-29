@@ -101,7 +101,19 @@ Tarayıcı (React)  ──HTTPS──►  Caddy  ──►  API (Node/Express)  
 5. Zeynep sipariş sayfasında filigransız orijinalleri **süreli, imzalı** indirme bağlantılarıyla indirir.
    Bağlantı sipariş anahtarı olmadan açılmaz.
 
-> Gerçek kullanımda bu adım **iyzico Pazaryeri** ile yapılmalı: 382,50 ₺ doğrudan Selin'e, 67,50 ₺ platforma.
+**İlk yayındaki hâli: doğrudan ödeme (`PAYMENT_PROVIDER=offline`).** 1–3. adımlar aynıdır, yalnızca
+platform payı 0 ₺'dir ve düğme **Siparişi oluştur · 450 ₺** yazar. Sonra:
+
+4. Sipariş `pending` ve `payment_method = 'offline'` yazılır; Selin'in paneline "Ödeme bekleyen sipariş" bildirimi
+   gider. Zeynep iyzico'ya değil sipariş sayfasına yönlenir. Orada Selin'in ödeme talimatını (IBAN, alıcı adı),
+   tutarı ve 8 haneli sipariş kodunu görür. **İndirme bağlantısı henüz verilmez.**
+5. Zeynep 450 ₺'yi Selin'e elden verir ya da havale açıklamasına sipariş kodunu yazarak gönderir.
+6. Selin panelde **Siparişler** sekmesinde **Ödendi**'ye basar. `POST /api/events/<id>/orders/<id>/mark-paid`
+   yalnızca o fotoğrafçının etkinliğindeki, bekleyen **ve** doğrudan ödemeli siparişi değiştirir; kartla ödenen
+   siparişe elle dokunulamaz, ikinci kez onaylanamaz (409). Zeynep'in açık sipariş sayfası birkaç saniye içinde
+   kendiliğinden yenilenir ve indirme açılır. Fişi veya faturayı Selin keser.
+
+> Kartla ödeme açılırsa bu adım **iyzico Pazaryeri** ile yapılmalı: 382,50 ₺ doğrudan Selin'e, 67,50 ₺ platforma.
 > Ayrıntı: `docs/CANLIYA-ALMA-HUKUK.md`, 6. bölüm.
 
 ## 6. Düğünden sonra

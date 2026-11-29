@@ -36,6 +36,7 @@ export const config = {
   },
 
   payments: {
+    // offline: misafir ödemeyi doğrudan fotoğrafçıya yapar (elden/IBAN); platform paraya dokunmaz, komisyon almaz
     provider: env.PAYMENT_PROVIDER || (env.IYZICO_API_KEY ? 'iyzico' : 'mock'),
     platformFeePercent: Number(env.PLATFORM_FEE_PERCENT || 15),
     iyzico: {

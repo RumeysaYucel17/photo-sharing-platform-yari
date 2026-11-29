@@ -47,6 +47,7 @@ export const publicUser = (u) => ({
     taxOffice: u.seller_tax_office || '',
     address: u.seller_address || '',
     email: u.seller_email || '',
+    payNote: u.seller_pay_note || '',
   },
   sellerComplete: !!(u.seller_title && u.seller_tax_id && u.seller_address),
 });
@@ -126,15 +127,16 @@ const sellerSchema = z.object({
   address: z.string().trim().min(10, 'Açık adres girin').max(400),
   email: z.string().trim().email('Geçerli bir e-posta girin').max(255),
   phone: z.string().trim().max(20).optional(),
+  payNote: z.string().trim().max(300).optional().default(''),
 });
 
 r.put('/me/seller', requireRole('photographer'), async (req, res) => {
   const b = sellerSchema.parse(req.body);
   const u = await one(
     `UPDATE users SET seller_title = $1, seller_tax_id = $2, seller_tax_office = $3, seller_address = $4, seller_email = $5,
-            phone = COALESCE(NULLIF($6, ''), phone)
+            phone = COALESCE(NULLIF($6, ''), phone), seller_pay_note = NULLIF($8, '')
       WHERE user_id = $7 RETURNING *`,
-    [b.title, b.taxId, b.taxOffice, b.address, b.email, b.phone || '', req.auth.sub],
+    [b.title, b.taxId, b.taxOffice, b.address, b.email, b.phone || '', req.auth.sub, b.payNote],
   );
   res.json({ user: publicUser(u) });
 });

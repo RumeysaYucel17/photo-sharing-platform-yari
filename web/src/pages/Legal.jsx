@@ -112,12 +112,15 @@ function Aydinlatma() {
           </tr>
         </tbody>
       </table>
-      <p>Kart bilgileriniz platforma hiç gelmez; ödeme, lisanslı ödeme kuruluşu iyzico'nun sayfasında alınır.</p>
+      <p>
+        Kart bilgileriniz platforma hiç gelmez. Misafir ödemesi ya doğrudan fotoğrafçıya (elden ya da havaleyle) yapılır ya da, açıksa,
+        lisanslı ödeme kuruluşu iyzico'nun sayfasında alınır.
+      </p>
       <h2>Aktarım</h2>
       <p>
-        Veriler; ödeme için iyzico'ya (lisanslı ödeme kuruluşu), barındırma için {C.hosting} hizmet sağlayıcısına ve yasal zorunluluk
-        hâlinde yetkili kurumlara aktarılır. Sunucuların Türkiye dışında olması hâlinde aktarım KVKK m.9 uyarınca standart sözleşme ile
-        yapılır ve Kurum'a bildirilir. Pazarlama amaçlı hiçbir aktarım yapılmaz.
+        Veriler; siparişin teslimi için satıcı fotoğrafçıya, kartla ödeme açıksa ödeme için iyzico'ya (lisanslı ödeme kuruluşu), barındırma
+        için {C.hosting} hizmet sağlayıcısına ve yasal zorunluluk hâlinde yetkili kurumlara aktarılır. Sunucuların Türkiye dışında olması
+        hâlinde aktarım KVKK m.9 uyarınca standart sözleşme ile yapılır ve Kurum'a bildirilir. Pazarlama amaçlı hiçbir aktarım yapılmaz.
       </p>
       <h2>Toplama yöntemi</h2>
       <p>Web sitesindeki formlar, fotoğrafçının yükleyicisi ve ödeme kuruluşunun bildirimleri aracılığıyla elektronik ortamda toplanır.</p>
@@ -200,8 +203,9 @@ function Kullanim() {
       </p>
       <h2>4. Ücretler</h2>
       <p>
-        Abonelik ücretleri fiyatlar sayfasında yazar. Misafir satışlarından platform hizmet bedeli olarak satış tutarının %15'i kesilir;
-        kalan tutar fotoğrafçıya aktarılır.
+        Abonelik ücretleri fiyatlar sayfasında yazar. Misafir ödemesi doğrudan fotoğrafçıya yapıldığında platform satıştan pay almaz ve
+        paraya aracılık etmez; satışın faturasını veya fişini fotoğrafçı düzenler. Kartla ödeme açıldığında platform hizmet bedeli olarak
+        satış tutarının %15'i kesilir ve bu oran önceden duyurulur.
       </p>
       <h2>5. Müşteri hesabı</h2>
       <p>
@@ -260,7 +264,10 @@ function OnBilgilendirme({ ev }) {
       <Seller ev={ev} />
       <h2>2. Aracı hizmet sağlayıcı</h2>
       <p>
-        <Op />. Platform, satışın aracısıdır; ödemeyi lisanslı ödeme kuruluşu iyzico üzerinden tahsil eder.
+        <Op />. Platform, siparişin ve teslimatın yapıldığı aracı hizmet sağlayıcıdır.{' '}
+        {ev?.paymentMode === 'offline'
+          ? 'Ödeme doğrudan satıcıya yapılır; platform paraya aracılık etmez.'
+          : 'Ödeme lisanslı ödeme kuruluşu iyzico üzerinden alınır.'}
       </p>
       <h2>3. Ürün</h2>
       <p>
@@ -270,8 +277,10 @@ function OnBilgilendirme({ ev }) {
       </p>
       <h2>4. Fiyat ve ödeme</h2>
       <p>
-        Fiyatlara vergiler dahildir. Toplam tutar ödeme ekranında gösterilir. Ödeme kredi veya banka kartıyla iyzico'nun güvenli sayfasında
-        alınır; ek teslimat ücreti yoktur.
+        Fiyatlara vergiler dahildir. Toplam tutar sipariş ekranında gösterilir; ek teslimat ücreti yoktur.{' '}
+        {ev?.paymentMode === 'offline'
+          ? 'Ödeme satıcıya elden ya da satıcının sipariş sayfasında bildirdiği hesaba havaleyle yapılır. Satıcı ödemeyi aldığında siparişi onaylar ve faturayı veya fişi düzenler.'
+          : "Ödeme kredi veya banka kartıyla iyzico'nun güvenli sayfasında alınır."}
       </p>
       <h2>5. Teslimat</h2>
       <p>Ödeme onaylanır onaylanmaz indirme bağlantıları sipariş sayfasında açılır. Sipariş sayfasının adresini saklamanızı öneririz.</p>

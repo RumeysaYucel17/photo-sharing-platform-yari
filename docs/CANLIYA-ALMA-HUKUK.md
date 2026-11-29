@@ -8,7 +8,8 @@
 
 | Soru | Cevap |
 |---|---|
-| Ödeme sistemini değiştirmemiz gerekiyor mu? | **Sağlayıcı (iyzico) kalabilir, ama ödeme modeli değişmeli.** Şu an para tek bir iyzico hesabına düşüyor ve fotoğrafçıya sonradan %85 ödeniyor. Bu, başkası adına para toplamaktır ve 6493 sayılı Kanun'a göre ödeme kuruluşu lisansı gerektirebilir. Doğrusu **iyzico Pazaryeri**: her fotoğrafçı "alt üye işyeri" olur, iyzico parayı bölerek fotoğrafçının payını doğrudan onun IBAN'ına, platform payını size gönderir. |
+| İlk yayında ödeme nasıl alınacak? | **Doğrudan ödeme (`PAYMENT_PROVIDER=offline`).** Misafir siteden fotoğraflarını seçip sipariş verir, parayı fotoğrafçıya elden ya da fotoğrafçının IBAN'ına öder. Fotoğrafçı panelde "Ödendi" deyince indirme açılır. Anıkare paraya dokunmaz ve satıştan pay almaz, geliri yalnızca abonelik. Böylece 6493 riski ve iyzico başvurusu ortadan kalkar. Satışın fişini/faturasını fotoğrafçı keser; ön bilgilendirme formu ve mesafeli satış sözleşmesi onayı bu modda da alınır. |
+| Kartla ödeme açılacaksa ödeme sistemi değişmeli mi? | **Sağlayıcı (iyzico) kalabilir, ama ödeme modeli değişmeli.** Şu an para tek bir iyzico hesabına düşüyor ve fotoğrafçıya sonradan %85 ödeniyor. Bu, başkası adına para toplamaktır ve 6493 sayılı Kanun'a göre ödeme kuruluşu lisansı gerektirebilir. Doğrusu **iyzico Pazaryeri**: her fotoğrafçı "alt üye işyeri" olur, iyzico parayı bölerek fotoğrafçının payını doğrudan onun IBAN'ına, platform payını size gönderir. |
 | Neden şirket kurmamız gerekiyor? | Düzenli satış ve komisyon geliri **ticari kazançtır**: vergi kaydı ve fatura zorunlu. iyzico üye işyeri başvurusu vergi levhası ister; bireysel hesap yalnızca "linkle ödeme" alabilir, pazaryeri veya site entegrasyonu açılmaz. ETBİS kaydı, KEP adresi, sözleşmelerdeki "satıcı / aracı hizmet sağlayıcı" bilgileri için de bir vergi mükellefi gerekir. |
 | Hangi şirket? | Başlangıç için en hızlı ve ucuz yol, kuruculardan birinin **şahıs şirketi** (ya da ikinizin adi ortaklığı). Ortaklık ve yatırım için **limited şirket** daha uygundur. 29 yaşından küçükseniz Gelir Vergisi Kanunu m.20/A'daki **genç girişimci kazanç istisnası** için mali müşavirinize sorun. |
 | Siteyi Codespaces'te yayınlayabilir miyiz? | Tanıtım için evet, gerçek müşteri için hayır. Codespaces bir geliştirme ortamıdır ve 30 dakika boşta kalınca uyur. Sunucuları da Türkiye dışındadır; bu durumda KVKK m.9 (yurt dışına aktarım) devreye girer. |
@@ -41,7 +42,7 @@ Kaynak: @ugurbuilds.tr reel'inin açıklaması. Cezalar 2026 tutarlarıdır; tut
 3. **Sunucu**: tercihen **Türkiye'de** bir sanal sunucu (2 çekirdek, 4 GB RAM ve üzeri). Yurt dışında olacaksa sağlayıcıyla **standart sözleşme** imzalayın ve imzadan sonra **5 iş günü içinde** Kurum'a bildirin (KVKK m.9). Cloudflare kullanırsanız aynı kural onun için de geçerlidir.
 4. **Şirket bilgileri**: `web/.env.production` dosyasına `VITE_LEGAL_TITLE`, `VITE_LEGAL_ADDRESS`, `VITE_LEGAL_TAX_OFFICE`, `VITE_LEGAL_TAX_ID`, `VITE_LEGAL_MERSIS`, `VITE_LEGAL_EMAIL`, `VITE_LEGAL_KEP`, `VITE_LEGAL_PHONE`, `VITE_LEGAL_HOSTING` yazıp yeniden derleyin. Hiçbir yasal sayfada köşeli parantez kalmamalı.
 5. **Avukat kontrolü**: `/yasal` altındaki yedi metni bir avukata okutun, özellikle dijital içerikte cayma istisnası (Danıştay'ın 2026'daki iptal kararının kapsamını kontrol ettirin) ve veri işleme hükümleri.
-6. **iyzico Pazaryeri**: üye işyeri başvurusu (vergi levhası, imza sirküleri, şirket IBAN'ı). Onaydan sonra kodda alt üye işyeri kaydı ve bölünmüş ödeme eklenecek (bkz. 6. bölüm). Bu tamamlanana kadar canlı ortamda `PAYMENT_PROVIDER=mock` kalmalı.
+6. **Ödeme**: ilk yayında `PAYMENT_PROVIDER=offline` (doğrudan ödeme). Fotoğrafçılar panelde "Satıcı bilgileri → Ödeme talimatı" alanına IBAN'larını yazar. Kartla ödeme istenirse iyzico Pazaryeri başvurusu (vergi levhası, imza sirküleri, şirket IBAN'ı) ve kodda alt üye işyeri + bölünmüş ödeme (bkz. 6. bölüm). Canlı ortamda **asla** `mock` kullanmayın; mock kart istemeden "ödendi" sayar.
 7. **ETBİS**: Ticaret Bakanlığı Elektronik Ticaret Bilgi Sistemi'ne kayıt (aracı hizmet sağlayıcı olarak). Satış yapan fotoğrafçılar da kendi kayıtlarından sorumludur.
 8. **VERBİS**: Ana faaliyetiniz yüz tanıma (özel nitelikli veri) olduğundan eşik **10 çalışan ve 10 milyon TL bilanço**. İkisinin de altındaysanız kayıt istisnası büyük ihtimalle sizi kapsar. İstisna, aydınlatma, güvenlik ve ihlal bildirimi yükümlülüklerini **kaldırmaz**.
 9. **5651 sayılı Kanun**: erişim kayıtları (Caddy günlükleri) saklanmalı. Sunucuda günlük döndürme ve en az 1 yıl, en fazla 2 yıl saklama ayarlayın.
@@ -57,10 +58,15 @@ Kaynak: @ugurbuilds.tr reel'inin açıklaması. Cezalar 2026 tutarlarıdır; tut
 
 Sorumlular: Harun Can Eliaçık (teknik müdahale), Rümeysa Yücel (bildirimler ve iletişim). Kendi aranızda değiştirebilirsiniz.
 
-## 6. Ödeme modeli: şu an ve olması gereken
+## 6. Ödeme modeli
 
 ```
-Şu an (mock / tek hesap):
+İlk yayın (offline, doğrudan ödeme):
+  Misafir ──sipariş──► Anıkare (sipariş kaydı, para yok)
+  Misafir ──450 ₺ elden / IBAN──► Fotoğrafçı ──"Ödendi"──► Anıkare indirmeyi açar
+                                  ▲ satıcı ve tahsil eden fotoğrafçı; fişi/faturayı o keser
+
+Tek hesapla kart (yapılmamalı):
   Misafir ──450 ₺──► iyzico ──► PLATFORM hesabı ──(elle, sonra)──► Fotoğrafçı %85
                                   ▲ başkası adına para toplama: lisans riski
 

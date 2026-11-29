@@ -40,7 +40,7 @@ function useLive(eventId, handlers) {
   useEffect(() => {
     const es = new EventSource(`/api/events/${eventId}/live?token=${encodeURIComponent(auth.token)}`);
     const on = (type) => es.addEventListener(type, (e) => ref.current[type]?.(JSON.parse(e.data)));
-    ['retake', 'retake-updated', 'photo-ready', 'order-paid', 'album-confirmed', 'album-unlocked'].forEach(on);
+    ['retake', 'retake-updated', 'photo-ready', 'order-created', 'order-paid', 'album-confirmed', 'album-unlocked'].forEach(on);
     return () => es.close();
   }, [eventId]);
 }
@@ -181,7 +181,27 @@ function OrdersTab({ ev, reloadKey }) {
   const orders = useLoad(() => papi(`/events/${ev.id}/orders`), [ev.id, reloadKey]);
   const list = orders.data?.orders || [];
   const paid = list.filter((o) => o.status === 'paid');
-  const STATUS = { paid: ['Ödendi', 'ok'], pending: ['Bekliyor', 'warn'], failed: ['Başarısız', 'danger'] };
+  const STATUS = { paid: ['Ödendi', 'ok'], pending: ['Ödeme bekliyor', 'warn'], failed: ['İptal / başarısız', 'danger'] };
+  const [busyId, setBusyId] = useState(null);
+  const [actErr, setActErr] = useState(null);
+  const settle = async (o, action) => {
+    const q =
+      action === 'mark-paid'
+        ? `${o.buyer} adlı misafirden ${tl(o.totalTl)} aldınız mı? Onaylayınca fotoğrafları indirmeye açılır.`
+        : `${o.buyer} adlı misafirin siparişi iptal edilsin mi?`;
+    if (!window.confirm(q)) return;
+    setBusyId(o.id);
+    setActErr(null);
+    try {
+      await papi(`/events/${ev.id}/orders/${o.id}/${action}`, { method: 'POST' });
+      orders.reload();
+    } catch (e) {
+      setActErr(e);
+    } finally {
+      setBusyId(null);
+    }
+  };
+  const waiting = list.filter((o) => o.status === 'pending' && o.paymentMethod === 'offline');
   return (
     <div className="stack">
       <div className="stats">
@@ -198,6 +218,13 @@ function OrdersTab({ ev, reloadKey }) {
           <b>{tl(paid.reduce((s, o) => s + o.netTl, 0))}</b>
         </div>
       </div>
+      <ErrorBox error={actErr} />
+      {waiting.length > 0 && (
+        <p className="small muted" style={{ margin: 0 }}>
+          {waiting.length} sipariş ödeme bekliyor. Misafir ödemeyi size elden ya da IBAN'ınıza yapar; parayı aldığınızda “Ödendi” deyin,
+          fotoğrafları hemen indirmeye açılır. Satışın faturasını ya da fişini siz kesersiniz.
+        </p>
+      )}
       {list.length === 0 ? (
         <div className="empty">Henüz sipariş yok.</div>
       ) : (
@@ -211,6 +238,7 @@ function OrdersTab({ ev, reloadKey }) {
                 <th>Tutar</th>
                 <th>Net</th>
                 <th>Durum</th>
+                <th />
               </tr>
             </thead>
             <tbody>
@@ -219,13 +247,27 @@ function OrdersTab({ ev, reloadKey }) {
                   <td>{timeTr(o.createdAt)}</td>
                   <td>
                     {o.buyer}
-                    <div className="small muted">{o.phone}</div>
+                    <div className="small muted">
+                      {o.phone} · {o.code}
+                    </div>
                   </td>
                   <td>{o.itemCount}</td>
                   <td>{tl(o.totalTl)}</td>
                   <td>{tl(o.netTl)}</td>
                   <td>
                     <span className={`badge ${STATUS[o.status][1]}`}>{STATUS[o.status][0]}</span>
+                  </td>
+                  <td>
+                    {o.status === 'pending' && o.paymentMethod === 'offline' && (
+                      <div className="row" style={{ gap: 4, flexWrap: 'nowrap' }}>
+                        <button className="btn sm primary" disabled={busyId === o.id} onClick={() => settle(o, 'mark-paid')}>
+                          Ödendi
+                        </button>
+                        <button className="btn sm" disabled={busyId === o.id} onClick={() => settle(o, 'cancel')}>
+                          İptal
+                        </button>
+                      </div>
+                    )}
                   </td>
                 </tr>
               ))}
@@ -492,6 +534,11 @@ export default function EventDetail() {
       refreshStats();
     },
     'photo-ready': () => bump('photos'),
+    'order-created': (m) => {
+      notify(m.text);
+      toast(`🧾 ${m.text}`, 'gold');
+      bump('orders');
+    },
     'order-paid': (m) => {
       notify(m.text);
       toast(`💰 ${m.text}`);

@@ -1,0 +1,116 @@
+/**
+ * FR-20 entegrasyon testi: doğrudan ödeme (PAYMENT_PROVIDER=offline).
+ * Misafir sipariş verir, sipariş "bekliyor" kalır ve indirme açılmaz; parayı alan fotoğrafçı panelden
+ * onaylayınca sipariş "ödendi" olur. Platform bu modda satıştan pay almaz.
+ * Ortam değişkeni uygulama yüklenmeden önce ayarlanır; vitest her test dosyasını ayrı süreçte çalıştırır.
+ */
+import request from 'supertest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
+process.env.PAYMENT_PROVIDER = 'offline';
+
+const stamp = Date.now();
+const vec = '[' + Array.from({ length: 512 }, (_, i) => (i === 0 ? 1 : 0)).join(',') + ']';
+const guestToken = `misafir-${stamp}`;
+let app, pool, sha256, closeRedis;
+let studio, other, eventId, slug, photoId, orderId, accessKey;
+
+const asStudio = (t) => (req) => req.set('Authorization', `Bearer ${t}`);
+
+beforeAll(async () => {
+  app = (await import('../../src/app.js')).default;
+  ({ pool } = await import('../../src/db.js'));
+  ({ sha256 } = await import('../../src/lib/util.js'));
+  const redis = await import('../../src/lib/redis.js');
+  closeRedis = async () => {
+    await Promise.allSettled([redis.photoQueue.close(), redis.zipQueue.close()]);
+    await redis.connection.quit();
+  };
+
+  const reg = async (n) =>
+    (
+      await request(app)
+        .post('/api/auth/register')
+        .send({
+          email: `offline${n}${stamp}@ornek.com`,
+          password: 'gizli1234',
+          name: 'Stüdyo',
+          studioName: `Stüdyo ${n}`,
+          acceptTerms: true,
+        })
+    ).body.token;
+  studio = await reg('a');
+  other = await reg('b');
+
+  const ev = await asStudio(studio)(request(app).post('/api/events')).send({ title: 'Doğrudan Ödeme Düğünü', pricePerPhotoTl: 150 });
+  eventId = ev.body.event.id;
+  slug = ev.body.event.slug;
+  await pool.query(`UPDATE events SET status = 'live' WHERE event_id = $1`, [eventId]);
+  const ph = await pool.query(`INSERT INTO photos (event_id, original_filename, status) VALUES ($1, 'a.jpg', 'ready') RETURNING photo_id`, [
+    eventId,
+  ]);
+  photoId = ph.rows[0].photo_id;
+  await pool.query(`INSERT INTO guest_sessions (event_id, token_hash, face_embedding, consent_at) VALUES ($1, $2, $3, now())`, [
+    eventId,
+    sha256(guestToken),
+    vec,
+  ]);
+});
+
+afterAll(async () => {
+  await pool.query('DELETE FROM users WHERE email LIKE $1', [`offline%${stamp}@ornek.com`]);
+  await closeRedis();
+  await pool.end();
+});
+
+describe('doğrudan ödeme (FR-20, offline)', () => {
+  it('etkinlik misafire doğrudan ödeme modunu bildirir', async () => {
+    const res = await request(app).get(`/api/g/${slug}`);
+    expect(res.status).toBe(200);
+    expect(res.body.event.paymentMode).toBe('offline');
+  });
+
+  it('sipariş kart sayfasına değil sipariş sayfasına yönlendirir; platform payı sıfırdır', async () => {
+    const res = await request(app)
+      .post(`/api/g/${slug}/checkout`)
+      .set('x-guest-token', guestToken)
+      .send({
+        photoIds: [photoId],
+        buyer: { name: 'Zeynep', surname: 'Kaya', email: 'zeynep@ornek.com', phone: '05321234567' },
+        agreements: true,
+      });
+    expect(res.status).toBe(201);
+    expect(res.body.provider).toBe('offline');
+    expect(res.body.paymentPageUrl).toContain(`/e/${slug}/siparis/${res.body.orderId}`);
+    orderId = res.body.orderId;
+    accessKey = res.body.accessKey;
+    const o = (await pool.query('SELECT * FROM orders WHERE order_id = $1', [orderId])).rows[0];
+    expect(o.payment_method).toBe('offline');
+    expect(o.status).toBe('pending');
+    expect(Number(o.platform_fee)).toBe(0);
+  });
+
+  it('onaydan önce indirme bağlantısı verilmez, ödeme talimatı ve sipariş kodu gösterilir', async () => {
+    const res = await request(app).get(`/api/g/${slug}/orders/${orderId}?key=${accessKey}`);
+    expect(res.status).toBe(200);
+    expect(res.body.order.status).toBe('pending');
+    expect(res.body.order.items).toEqual([]);
+    expect(res.body.order.code).toMatch(/^[0-9A-F]{8}$/);
+    expect(res.body.order.payTo.title).toBeTruthy();
+  });
+
+  it('başka stüdyo siparişi onaylayamaz', async () => {
+    const res = await asStudio(other)(request(app).post(`/api/events/${eventId}/orders/${orderId}/mark-paid`));
+    expect(res.status).toBe(404);
+  });
+
+  it('fotoğrafçı ödemeyi onaylar; ikinci onay reddedilir', async () => {
+    const res = await asStudio(studio)(request(app).post(`/api/events/${eventId}/orders/${orderId}/mark-paid`));
+    expect(res.status).toBe(200);
+    expect(res.body.status).toBe('paid');
+    const again = await asStudio(studio)(request(app).post(`/api/events/${eventId}/orders/${orderId}/cancel`));
+    expect(again.status).toBe(409);
+    const list = await asStudio(studio)(request(app).get(`/api/events/${eventId}/orders`));
+    expect(list.body.orders[0]).toMatchObject({ status: 'paid', paymentMethod: 'offline', netTl: 150 });
+  });
+});

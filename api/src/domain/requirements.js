@@ -147,8 +147,8 @@ export const requirements = [
     'Misafir',
     'Should',
     'Misafir tek tek fotoğraf ya da tüm fotoğraflarını paket olarak satın alır',
-    ['api/src/routes/guest.js', 'api/src/routes/payments.js', 'api/src/lib/payments.js'],
-    ['api/test/unit/pricing.test.js', E2E],
+    ['api/src/routes/guest.js', 'api/src/routes/payments.js', 'api/src/lib/payments.js', 'api/src/routes/events.js'],
+    ['api/test/unit/pricing.test.js', 'api/test/integration/offline.test.js', E2E],
   ),
   fr(
     'FR-21',

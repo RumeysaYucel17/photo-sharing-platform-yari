@@ -12,7 +12,7 @@ data:
   # Kubernetes'te pod'lar geçicidir ve çoğaltılır: dosyalar ortak nesne depolamada (R2) durmalı
   STORAGE_DRIVER: s3
   S3_REGION: auto
-  PAYMENT_PROVIDER: iyzico
+  PAYMENT_PROVIDER: offline
   IYZICO_BASE_URL: https://sandbox-api.iyzipay.com
   PLATFORM_FEE_PERCENT: "15"
   GALLERY_RETENTION_DAYS: "90"

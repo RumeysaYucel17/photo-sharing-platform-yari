@@ -128,7 +128,7 @@ const STEPS = [
   ['upload', 'Saniyede yayında', 'Önce hafif bir önizleme gider; fotoğraf ortalama 2 saniyede sitede olur'],
   ['qr', 'Misafir QR okutur', 'Masadaki kartı telefonuyla okutur, uygulama indirmez'],
   ['face', 'Kendini bulur', 'Açık rıza verip selfie çeker; yalnızca içinde olduğu kareleri görür'],
-  ['card', 'Satın alır', 'Filigranlı önizlemeyi beğenir, iyzico ile öder, temiz hâlini indirir'],
+  ['card', 'Satın alır', 'Filigranlı önizlemeyi beğenir, size öder; onayladığınız an temiz hâlini indirir'],
 ];
 
 const AUDIENCE = {
@@ -193,7 +193,7 @@ const FAQ = [
   ],
   [
     'Ödemeyi kim alıyor?',
-    'Satıcı fotoğrafçıdır; ödeme lisanslı ödeme kuruluşu iyzico üzerinden alınır ve kart bilgisi platforma hiç gelmez. Misafir ödemeden önce ön bilgilendirme formunu ve mesafeli satış sözleşmesini onaylar.',
+    'Satıcı fotoğrafçıdır ve ödemeyi doğrudan o alır: elden ya da IBAN’ına. Anıkare paraya dokunmaz, satıştan pay almaz. Fotoğrafçı ödemeyi panelden onaylayınca fotoğraflar indirmeye açılır. Misafir sipariş vermeden önce ön bilgilendirme formunu ve mesafeli satış sözleşmesini onaylar.',
   ],
   [
     'Misafir satın aldığı fotoğrafı iade edebilir mi?',
@@ -269,7 +269,7 @@ export default function Landing() {
           <span>baskı ve kâğıt masrafı</span>
         </div>
         <div>
-          <b>%85</b>
+          <b>%100</b>
           <span>satış gelirinin fotoğrafçıya kalan payı</span>
         </div>
       </section>
@@ -404,7 +404,7 @@ export default function Landing() {
           <div className="lp-head">
             <h2>Masraf değil, gelir</h2>
             <p>
-              Misafire satışta önerilen fiyat fotoğraf başına 150 ₺; fiyatı siz belirlersiniz, platform payı %15. Üçer fotoğraf alan dört
+              Misafire satışta önerilen fiyat fotoğraf başına 150 ₺; fiyatı siz belirlersiniz, satıştan pay almayız. Üçer fotoğraf alan dört
               misafir, Profesyonel planın aylık ücretini karşılar.
             </p>
           </div>

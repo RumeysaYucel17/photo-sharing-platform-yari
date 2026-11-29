@@ -939,6 +939,16 @@ table.table {
   background: var(--gold-soft);
 }
 
+.pay-note {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: var(--gold-soft);
+  white-space: pre-wrap;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
 /* ---------------------------------------------------------------- çerez bildirimi */
 .cookie-notice {
   position: fixed;

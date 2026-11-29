@@ -203,6 +203,10 @@ ALTER TABLE customers ADD COLUMN IF NOT EXISTS terms_accepted_at TIMESTAMPTZ;
 -- Ön bilgilendirme + mesafeli satış sözleşmesi + cayma hakkı istisnası onayının kaydı (ispat için)
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS agreements_version VARCHAR(10);
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS agreed_at          TIMESTAMPTZ;
+-- online: kart (iyzico) | offline: misafir fotoğrafçıya doğrudan öder, fotoğrafçı panelden onaylar
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_method VARCHAR(10) NOT NULL DEFAULT 'online';
+-- Doğrudan ödeme talimatı (IBAN, alıcı adı vb.); misafire sipariş sayfasında gösterilir
+ALTER TABLE users ADD COLUMN IF NOT EXISTS seller_pay_note VARCHAR(300);
 
 -- Başlangıç planları
 INSERT INTO subscription_plans (name, storage_quota_gb, monthly_price) VALUES

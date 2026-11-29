@@ -318,6 +318,15 @@ function SellerModal({ user, onClose, onSaved }) {
             <input type="tel" {...bind('phone')} />
           </label>
         </div>
+        <label className="field">
+          <span>Ödeme talimatı (misafire gösterilir)</span>
+          <textarea
+            rows={2}
+            maxLength={300}
+            placeholder="IBAN: TR.. .... · Alıcı: Ad Soyad. Elden ödeme için düğün çıkışında stantta."
+            {...bind('payNote')}
+          />
+        </label>
         <button className="btn primary block" disabled={busy}>
           {busy ? 'Kaydediliyor…' : 'Kaydet'}
         </button>
