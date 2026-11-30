@@ -24,7 +24,7 @@ export async function deleteEvent(eventId) {
           SET photographer_id = e.photographer_id,
               event_title     = e.title,
               item_count      = (SELECT count(*) FROM order_items i WHERE i.order_id = o.order_id),
-              buyer_name = '-', buyer_surname = '-', buyer_email = 'silindi@anikare.invalid', buyer_phone = '-',
+              buyer_name = '-', buyer_surname = '-', buyer_email = 'silindi@karemde.invalid', buyer_phone = '-',
               anonymized_at   = now()
          FROM events e
         WHERE e.event_id = $1 AND o.event_id = $1`,
@@ -75,7 +75,7 @@ export async function purgeExpired({ log = console.log } = {}) {
   // 4) Güvenlik ağı: etkinliği başka bir yoldan silinmiş (ör. hesap silme) ama kişisel bilgisi duran siparişler
   const orphans = await query(`DELETE FROM orders WHERE event_id IS NULL AND status <> 'paid'`);
   const anon = await query(
-    `UPDATE orders SET buyer_name = '-', buyer_surname = '-', buyer_email = 'silindi@anikare.invalid', buyer_phone = '-',
+    `UPDATE orders SET buyer_name = '-', buyer_surname = '-', buyer_email = 'silindi@karemde.invalid', buyer_phone = '-',
             anonymized_at = now()
       WHERE event_id IS NULL AND anonymized_at IS NULL`,
   );

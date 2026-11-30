@@ -1,4 +1,4 @@
-# Anıkare baştan sona: bir düğün gecesinin hikâyesi ve kodun içindeki yolculuk
+# Karemde baştan sona: bir düğün gecesinin hikâyesi ve kodun içindeki yolculuk
 
 Bu belge, sitenin bütün döngüsünü bir senaryo üzerinden anlatır: kim ne yapıyor, o anda hangi kod çalışıyor,
 veri nereye gidiyor, nasıl ayrıştırılıyor ve para nasıl hareket ediyor.

@@ -97,7 +97,7 @@ describe('purgeExpired (FR-24)', () => {
     await purgeExpired({ log: () => {} });
     const sqls = db.query.mock.calls.map(([q]) => q);
     const del = sqls.findIndex((q) => /DELETE FROM orders WHERE event_id = \$1 AND status <> 'paid'/.test(q));
-    const anon = sqls.findIndex((q) => /UPDATE orders o/.test(q) && /buyer_email = 'silindi@anikare.invalid'/.test(q));
+    const anon = sqls.findIndex((q) => /UPDATE orders o/.test(q) && /buyer_email = 'silindi@karemde.invalid'/.test(q));
     const ev = sqls.findIndex((q) => q.startsWith('DELETE FROM events'));
     expect(del).toBeGreaterThan(-1);
     expect(anon).toBeGreaterThan(del);
@@ -118,7 +118,7 @@ describe('purgeExpired (FR-24)', () => {
     const sqls = db.query.mock.calls.map(([q]) => q);
     expect(sqls.some((q) => /DELETE FROM orders WHERE event_id IS NULL AND status <> 'paid'/.test(q))).toBe(true);
     expect(
-      sqls.some((q) => /WHERE event_id IS NULL AND anonymized_at IS NULL/.test(q) && /buyer_email = 'silindi@anikare.invalid'/.test(q)),
+      sqls.some((q) => /WHERE event_id IS NULL AND anonymized_at IS NULL/.test(q) && /buyer_email = 'silindi@karemde.invalid'/.test(q)),
     ).toBe(true);
   });
 });

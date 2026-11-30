@@ -87,7 +87,7 @@ describe('süresi dolan galerilerin silinmesi (FR-24, NFR-10)', () => {
     expect(o).toBeTruthy();
     expect(o.event_id).toBeNull();
     expect(o.buyer_name).toBe('-');
-    expect(o.buyer_email).toBe('silindi@anikare.invalid');
+    expect(o.buyer_email).toBe('silindi@karemde.invalid');
     expect(o.photographer_id).toBe(userId);
     expect(o.event_title).toBe('Test');
     expect(o.anonymized_at).not.toBeNull();

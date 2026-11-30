@@ -1,5 +1,5 @@
 /**
- * Çerez bildirimi. Anıkare reklam, analitik veya takip çerezi kullanmaz; yalnızca hizmetin çalışması için
+ * Çerez bildirimi. Karemde reklam, analitik veya takip çerezi kullanmaz; yalnızca hizmetin çalışması için
  * zorunlu yerel depolama (oturum, sepet) vardır. KVKK'nın çerez rehberine göre zorunlu çerezler için açık rıza
  * gerekmez, ama bilgilendirme gerekir. Bu yüzden "kabul et / reddet" yerine tek seferlik bilgilendirme gösterilir.
  * İleride analitik eklenirse buraya önceden işaretlenmemiş bir onay seçeneği eklenmeli ve araç onaydan önce yüklenmemelidir.

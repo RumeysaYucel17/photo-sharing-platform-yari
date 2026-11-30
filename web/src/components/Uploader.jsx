@@ -183,7 +183,7 @@ export default function Uploader({ eventId, onProgress }) {
     setWatchErr(null);
     let dir;
     try {
-      dir = await window.showDirectoryPicker({ id: `anikare-${eventId}`.slice(0, 32), mode: 'read' });
+      dir = await window.showDirectoryPicker({ id: `karemde-${eventId}`.slice(0, 32), mode: 'read' });
     } catch {
       return; // kullanıcı vazgeçti
     }

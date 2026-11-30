@@ -1,4 +1,4 @@
-# Anıkare'yi gerçek müşterilere açmak: şirket, ödeme ve KVKK rehberi
+# Karemde'yi gerçek müşterilere açmak: şirket, ödeme ve KVKK rehberi
 
 > Bu belge yazılımın hangi yasal gereksinimleri karşıladığını ve yayından önce **sizin** yapmanız gerekenleri
 > özetler. Hukuki ve mali tavsiye değildir. Şirket türü ve vergi için bir **mali müşavire**, metinlerin son
@@ -8,13 +8,13 @@
 
 | Soru | Cevap |
 |---|---|
-| İlk yayında ödeme nasıl alınacak? | **Doğrudan ödeme (`PAYMENT_PROVIDER=offline`).** Misafir siteden fotoğraflarını seçip sipariş verir, parayı fotoğrafçıya elden ya da fotoğrafçının IBAN'ına öder. Fotoğrafçı panelde "Ödendi" deyince indirme açılır. Anıkare paraya dokunmaz ve satıştan pay almaz, geliri yalnızca abonelik. Böylece 6493 riski ve iyzico başvurusu ortadan kalkar. Satışın fişini/faturasını fotoğrafçı keser; ön bilgilendirme formu ve mesafeli satış sözleşmesi onayı bu modda da alınır. |
+| İlk yayında ödeme nasıl alınacak? | **Doğrudan ödeme (`PAYMENT_PROVIDER=offline`).** Misafir siteden fotoğraflarını seçip sipariş verir, parayı fotoğrafçıya elden ya da fotoğrafçının IBAN'ına öder. Fotoğrafçı panelde "Ödendi" deyince indirme açılır. Karemde paraya dokunmaz ve satıştan pay almaz, geliri yalnızca abonelik. Böylece 6493 riski ve iyzico başvurusu ortadan kalkar. Satışın fişini/faturasını fotoğrafçı keser; ön bilgilendirme formu ve mesafeli satış sözleşmesi onayı bu modda da alınır. |
 | Kartla ödeme açılacaksa ödeme sistemi değişmeli mi? | **Sağlayıcı (iyzico) kalabilir, ama ödeme modeli değişmeli.** Şu an para tek bir iyzico hesabına düşüyor ve fotoğrafçıya sonradan %85 ödeniyor. Bu, başkası adına para toplamaktır ve 6493 sayılı Kanun'a göre ödeme kuruluşu lisansı gerektirebilir. Doğrusu **iyzico Pazaryeri**: her fotoğrafçı "alt üye işyeri" olur, iyzico parayı bölerek fotoğrafçının payını doğrudan onun IBAN'ına, platform payını size gönderir. |
 | Neden şirket kurmamız gerekiyor? | Düzenli satış ve komisyon geliri **ticari kazançtır**: vergi kaydı ve fatura zorunlu. iyzico üye işyeri başvurusu vergi levhası ister; bireysel hesap yalnızca "linkle ödeme" alabilir, pazaryeri veya site entegrasyonu açılmaz. ETBİS kaydı, KEP adresi, sözleşmelerdeki "satıcı / aracı hizmet sağlayıcı" bilgileri için de bir vergi mükellefi gerekir. |
 | Hangi şirket? | Başlangıç için en hızlı ve ucuz yol, kuruculardan birinin **şahıs şirketi** (ya da ikinizin adi ortaklığı). Ortaklık ve yatırım için **limited şirket** daha uygundur. 29 yaşından küçükseniz Gelir Vergisi Kanunu m.20/A'daki **genç girişimci kazanç istisnası** için mali müşavirinize sorun. |
 | Siteyi Codespaces'te yayınlayabilir miyiz? | Tanıtım için evet, gerçek müşteri için hayır. Codespaces bir geliştirme ortamıdır ve 30 dakika boşta kalınca uyur. Sunucuları da Türkiye dışındadır; bu durumda KVKK m.9 (yurt dışına aktarım) devreye girer. |
 
-## 2. Instagram videosundaki dört tuzak: Anıkare'deki durum
+## 2. Instagram videosundaki dört tuzak: Karemde'deki durum
 
 Kaynak: @ugurbuilds.tr reel'inin açıklaması. Cezalar 2026 tutarlarıdır; tutarı Kurul, ihlalin ağırlığına göre belirler.
 
@@ -30,15 +30,15 @@ Kaynak: @ugurbuilds.tr reel'inin açıklaması. Cezalar 2026 tutarlarıdır; tut
 - **Yasal sayfalar** (`/yasal/...`): aydınlatma metni, misafir yüz verisi aydınlatma metni, kullanım koşulları (veri işleme hükümleri dahil), gizlilik ve çerez politikası, ön bilgilendirme formu, mesafeli satış sözleşmesi, KVKK başvuru yolu. Satış metinleri etkinliğin fotoğrafçısının bilgileriyle doluyor.
 - **Şirket bilgileri tek yerde**: `web/src/legal/company.js`. Derlemede `VITE_LEGAL_*` ortam değişkenleriyle verilir; verilmeyen alan `[Şirket unvanı]` gibi köşeli parantezle görünür, böylece eksik bilgiyle yayına çıkıldığı fark edilir.
 - **Satıcı bilgileri**: fotoğrafçı panelinde "Satıcı bilgileri" formu (unvan, VKN/TCKN, vergi dairesi, adres, e-posta). Tamamlanmamışsa panelde uyarı çıkar.
-- **Misafir açık rızası**: zaten vardı. Biyometrik verinin özel nitelikli olduğu, rıza verilmezse fotoğrafların fotoğrafçıdan istenebileceği (rızanın özgür olması için alternatif), Anıkare'nin veri işleyen olduğu ve 18 yaş altı için veli notu eklendi.
-- **Çerez bildirimi**: Anıkare reklam, analitik ve takip çerezi kullanmaz. KVKK çerez rehberine göre zorunlu çerezler için açık rıza gerekmez, bilgilendirme gerekir. Bu yüzden "kabul et / reddet" yerine tek seferlik bilgilendirme çubuğu var. Analitik eklenirse onay seçeneği eklenmeli ve araç onaydan önce yüklenmemeli.
+- **Misafir açık rızası**: zaten vardı. Biyometrik verinin özel nitelikli olduğu, rıza verilmezse fotoğrafların fotoğrafçıdan istenebileceği (rızanın özgür olması için alternatif), Karemde'nin veri işleyen olduğu ve 18 yaş altı için veli notu eklendi.
+- **Çerez bildirimi**: Karemde reklam, analitik ve takip çerezi kullanmaz. KVKK çerez rehberine göre zorunlu çerezler için açık rıza gerekmez, bilgilendirme gerekir. Bu yüzden "kabul et / reddet" yerine tek seferlik bilgilendirme çubuğu var. Analitik eklenirse onay seçeneği eklenmeli ve araç onaydan önce yüklenmemeli.
 - **Yurt dışına istek yok**: Google Fonts kaldırıldı, yazı tipleri ve fotoğraflar kendi sunucumuzdan geliyor. Yüz tanıma kendi sunucumuzda çalışıyor.
 - **Yapay zekâ ile kopyalamaya karşı**: `robots.txt` bilinen yapay zekâ botlarını (GPTBot, ClaudeBot, CCBot, Google-Extended, PerplexityBot, Bytespider vb.) tamamen engeller. `ai.txt`, `/.well-known/tdmrep.json`, `X-Robots-Tag: noai, noimageai` ve `tdm-reservation: 1` başlıkları metin ve veri madenciliği hakkını saklı tutar. Depoya "tüm hakları saklıdır" lisansı (`LICENSE`) eklendi. **Sınırı:** bu önlemler kurallara uyan botları durdurur ve hukuki dayanak sağlar, kötü niyetli bir kopyalayıcıyı teknik olarak durduramaz. Ek önlem olarak Cloudflare'de **Security → Bots → Block AI bots** açılabilir. Depoyu **gizli (private)** tutmaya devam edin.
 
 ## 4. Yayından önce sizin yapacaklarınız (sırayla)
 
 1. **Şirket**: mali müşavirle şahıs şirketi veya limited şirket kurun. Vergi levhası, e-Arşiv/e-Fatura başvurusu, KEP adresi.
-2. **Alan adı ve e-posta**: `anikare.com.tr` veya benzeri. Yasal metinlerdeki `kvkk@...` adresi çalışır olmalı.
+2. **Alan adı ve e-posta**: `karemde.com.tr` veya benzeri. Yasal metinlerdeki `kvkk@...` adresi çalışır olmalı.
 3. **Sunucu**: tercihen **Türkiye'de** bir sanal sunucu (2 çekirdek, 4 GB RAM ve üzeri). Yurt dışında olacaksa sağlayıcıyla **standart sözleşme** imzalayın ve imzadan sonra **5 iş günü içinde** Kurum'a bildirin (KVKK m.9). Cloudflare kullanırsanız aynı kural onun için de geçerlidir.
 4. **Şirket bilgileri**: `web/.env.production` dosyasına `VITE_LEGAL_TITLE`, `VITE_LEGAL_ADDRESS`, `VITE_LEGAL_TAX_OFFICE`, `VITE_LEGAL_TAX_ID`, `VITE_LEGAL_MERSIS`, `VITE_LEGAL_EMAIL`, `VITE_LEGAL_KEP`, `VITE_LEGAL_PHONE`, `VITE_LEGAL_HOSTING` yazıp yeniden derleyin. Hiçbir yasal sayfada köşeli parantez kalmamalı.
 5. **Avukat kontrolü**: `/yasal` altındaki yedi metni bir avukata okutun, özellikle dijital içerikte cayma istisnası (Danıştay'ın 2026'daki iptal kararının kapsamını kontrol ettirin) ve veri işleme hükümleri.
@@ -62,8 +62,8 @@ Sorumlular: Harun Can Eliaçık (teknik müdahale), Rümeysa Yücel (bildirimler
 
 ```
 İlk yayın (offline, doğrudan ödeme):
-  Misafir ──sipariş──► Anıkare (sipariş kaydı, para yok)
-  Misafir ──450 ₺ elden / IBAN──► Fotoğrafçı ──"Ödendi"──► Anıkare indirmeyi açar
+  Misafir ──sipariş──► Karemde (sipariş kaydı, para yok)
+  Misafir ──450 ₺ elden / IBAN──► Fotoğrafçı ──"Ödendi"──► Karemde indirmeyi açar
                                   ▲ satıcı ve tahsil eden fotoğrafçı; fişi/faturayı o keser
 
 Tek hesapla kart (yapılmamalı):

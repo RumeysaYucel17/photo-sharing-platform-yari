@@ -1,6 +1,6 @@
 # Ücretsiz pilot: sunucu, depolama, fotoğrafçı kurulumu ve pilot anlaşması
 
-> Şirket kurulana kadar Anıkare'yi birkaç fotoğrafçıyla ücretsiz denemek için rehber. Hukuki ve mali tavsiye
+> Şirket kurulana kadar Karemde'yi birkaç fotoğrafçıyla ücretsiz denemek için rehber. Hukuki ve mali tavsiye
 > değildir; anlaşma taslağını imzalatmadan önce bir avukata okutun. Tarih: 29 Kasım 2026.
 
 ## 1. Pilotun kuralları
@@ -39,7 +39,7 @@ Galeriler etkinlikten 90 gün sonra kendiliğinden silindiği için disk sürekl
 | Otomatik yedek ya da anlık görüntü (snapshot) seçeneği | `scripts/backup-now.sh`'a ek güvence |
 
 Türkiye'de veri merkezi olan birçok sağlayıcı "VPS / bulut sunucu" satıyor; birkaçının bu tablodaki değerlere göre aylık fiyatını karşılaştırın.
-Ödemeyi kendi banka kartınızla yapabilirsiniz; şirket kurulunca fatura şirkete geçirilir. Alan adı (`anikare.com.tr` vb.) aynı sağlayıcıdan ya da
+Ödemeyi kendi banka kartınızla yapabilirsiniz; şirket kurulunca fatura şirkete geçirilir. Alan adı (`karemde.com.tr` vb.) aynı sağlayıcıdan ya da
 herhangi bir kayıt kuruluşundan alınır.
 
 Kurulum adımları: [DEPLOY.md](DEPLOY.md) ve [DOMAIN.md](DOMAIN.md). Özetle: `scripts/server-setup.sh` → `.env` doldur →
@@ -91,12 +91,12 @@ komut panelde **Ayarlar → Arka planda yükleyici** altında hazır gelir. Pilo
 
 > Taslaktır; imzalatmadan önce avukata okutun. Köşeli parantezleri doldurun. İki nüsha, ya da e-imza / e-posta onayı.
 
-**ANIKARE PİLOT KATILIM ANLAŞMASI**
+**KAREMDE PİLOT KATILIM ANLAŞMASI**
 
-**Taraflar.** Bir yanda Harun Can Eliaçık ve Rümeysa Yücel ("Anıkare"), adres: [adres], e-posta: [e-posta].
+**Taraflar.** Bir yanda Harun Can Eliaçık ve Rümeysa Yücel ("Karemde"), adres: [adres], e-posta: [e-posta].
 Diğer yanda [stüdyo unvanı], vergi no: [VKN/TCKN], adres: [adres] ("Stüdyo").
 
-**1. Konu.** Anıkare, düğün ve etkinlik fotoğraflarının misafirlerle yüz tanıma yoluyla paylaşıldığı yazılımı Stüdyo'ya pilot
+**1. Konu.** Karemde, düğün ve etkinlik fotoğraflarının misafirlerle yüz tanıma yoluyla paylaşıldığı yazılımı Stüdyo'ya pilot
 olarak kullandırır. Amaç yazılımın gerçek etkinliklerde denenmesi ve geri bildirim toplanmasıdır.
 
 **2. Süre.** Pilot [başlangıç tarihi] ile [bitiş tarihi] arasında ya da Stüdyo'nun [5] etkinliği tamamlanana kadar sürer;
@@ -107,20 +107,20 @@ ayrıca onayıyla başlar; fiyatlar geçişten en az 30 gün önce yazılı bild
 silinir.
 
 **4. Misafir satışları.** Misafirlere fotoğraf satışında satıcı Stüdyo'dur. Ödemeyi Stüdyo doğrudan alır, fiş veya faturayı
-Stüdyo düzenler; vergi ve tüketici mevzuatındaki yükümlülükler Stüdyo'ya aittir. Anıkare paraya aracılık etmez ve satıştan pay almaz.
+Stüdyo düzenler; vergi ve tüketici mevzuatındaki yükümlülükler Stüdyo'ya aittir. Karemde paraya aracılık etmez ve satıştan pay almaz.
 
-**5. Kişisel veriler.** Etkinlik ve misafir verileri bakımından Stüdyo veri sorumlusu, Anıkare veri işleyendir. Anıkare verileri
+**5. Kişisel veriler.** Etkinlik ve misafir verileri bakımından Stüdyo veri sorumlusu, Karemde veri işleyendir. Karemde verileri
 yalnızca Stüdyo'nun talimatıyla ve kullanım koşullarındaki veri işleme hükümlerine göre işler, Türkiye'deki sunucularda tutar,
 etkinlikten [90] gün sonra siler, bir ihlali öğrendiğinde Stüdyo'yu gecikmeksizin bilgilendirir. Stüdyo, çifti etkinlikte yüz tanımalı
 paylaşım yapılacağı konusunda bilgilendirir; misafirlerin açık rızası sistemde ayrıca alınır.
 
-**6. Hizmet düzeyi.** Pilot hizmet "olduğu gibi" sunulur; kesintisiz çalışma garantisi verilmez. Anıkare, etkinlik günü ulaşılabilir
+**6. Hizmet düzeyi.** Pilot hizmet "olduğu gibi" sunulur; kesintisiz çalışma garantisi verilmez. Karemde, etkinlik günü ulaşılabilir
 olacağı bir telefon numarası verir: [telefon]. Stüdyo, sistem çalışmazsa fotoğrafları alışılmış yöntemle teslim etmeye hazırlıklı olur.
 
 **7. Geri bildirim ve referans.** Stüdyo, pilot boyunca geri bildirim verir. Stüdyo'nun adı veya çalışmaları tanıtımda ancak
 yazılı izniyle kullanılır.
 
-**8. Fikrî haklar.** Yazılımın tüm hakları Anıkare'ye, fotoğrafların hakları Stüdyo'ya aittir.
+**8. Fikrî haklar.** Yazılımın tüm hakları Karemde'ye, fotoğrafların hakları Stüdyo'ya aittir.
 
 **9. Fesih.** Taraflar anlaşmayı 7 gün önceden yazılı bildirimle sona erdirebilir. Sona ermede Stüdyo verilerini 30 gün içinde
 indirebilir; sonra veriler silinir.
@@ -129,7 +129,7 @@ indirebilir; sonra veriler silinir.
 
 Tarih: [tarih]
 
-| Anıkare | Stüdyo |
+| Karemde | Stüdyo |
 |---|---|
 | Harun Can Eliaçık · Rümeysa Yücel | [yetkili ad soyad] |
 | İmza: | İmza: |

@@ -1,5 +1,5 @@
 /**
- * Platform işletmecisinin (Anıkare) resmi bilgileri. Yasal metinlerin tamamı buradan beslenir.
+ * Platform işletmecisinin (Karemde) resmi bilgileri. Yasal metinlerin tamamı buradan beslenir.
  *
  * Canlıya almadan ÖNCE şirket kurulunca bu değerler derleme ortam değişkenleriyle verilmelidir
  * (web/.env.production veya CI gizli değişkenleri):
@@ -19,7 +19,7 @@ export const LEGAL_VERSION = '2026-11';
 export const LEGAL_UPDATED = '29 Kasım 2026';
 
 export const company = {
-  brand: 'Anıkare',
+  brand: 'Karemde',
   // Şirket yoksa işletmeci kuruculardır (gerçek kişiler)
   title: v('VITE_LEGAL_TITLE', FOUNDERS),
   isCompany: !!v('VITE_LEGAL_TITLE'),

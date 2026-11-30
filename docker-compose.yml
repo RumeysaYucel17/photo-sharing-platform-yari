@@ -1,4 +1,4 @@
-# Anıkare - tek sunucuda tüm sistem
+# Karemde - tek sunucuda tüm sistem
 #   cp .env.example .env   (değerleri doldurun)
 #   docker compose up -d --build
 #

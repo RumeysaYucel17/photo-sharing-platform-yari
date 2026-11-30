@@ -32,7 +32,7 @@ const TITLES = {
 const Op = () => (
   <>
     {[
-      // Şirket yokken: "Harun Can Eliaçık ve Rümeysa Yücel (Anıkare, gerçek kişiler)"
+      // Şirket yokken: "Harun Can Eliaçık ve Rümeysa Yücel (Karemde, gerçek kişiler)"
       `${C.title} (${C.brand}${C.isCompany ? '' : ', gerçek kişiler'})`,
       C.address,
       C.taxId && `${C.taxOffice ? `${C.taxOffice} V.D. ` : ''}${C.taxId}`,

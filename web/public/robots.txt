@@ -1,4 +1,4 @@
-# Anıkare — © 2026 Harun Can Eliaçık ve Rümeysa Yücel. Tüm hakları saklıdır.
+# Karemde — © 2026 Harun Can Eliaçık ve Rümeysa Yücel. Tüm hakları saklıdır.
 # Bu sitenin içeriği, tasarımı ve kodu yapay zekâ eğitimi, veri madenciliği (TDM) veya kopyalama amacıyla
 # kullanılamaz. Aşağıdaki botların tüm siteye erişimi kapalıdır.
 

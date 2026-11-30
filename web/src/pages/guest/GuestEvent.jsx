@@ -19,7 +19,7 @@ function ConsentText({ ev }) {
         paylaşılmaz. Yüz iziniz en geç {ev.faceExpiresAt ? <b>{dateTr(ev.faceExpiresAt)}</b> : 'etkinlikten 90 gün sonra'} tarihinde ya da
         sayfanın altındaki “Yüz verimi sil” bağlantısıyla dilediğiniz an silinir. Yüz izi biyometrik, yani özel nitelikli kişisel veridir
         (KVKK m.6) ve yalnızca açık rızanızla işlenir; rıza vermezseniz fotoğraflarınızı fotoğrafçıdan doğrudan isteyebilirsiniz. Veri
-        sorumlusu: {ev.seller?.title || ev.studioName}. Anıkare, veriyi fotoğrafçı adına işleyen veri işleyendir. KVKK m.11 kapsamındaki
+        sorumlusu: {ev.seller?.title || ev.studioName}. Karemde, veriyi fotoğrafçı adına işleyen veri işleyendir. KVKK m.11 kapsamındaki
         haklarınız için fotoğrafçınıza başvurabilirsiniz. 18 yaşından küçükseniz bu adımı velinizle birlikte yapın.{' '}
         <a href="/yasal/misafir" target="_blank" rel="noreferrer">
           Aydınlatma metninin tamamı

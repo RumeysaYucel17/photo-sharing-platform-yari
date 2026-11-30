@@ -1,5 +1,5 @@
 /**
- * Anıkare ana sayfası.
+ * Karemde ana sayfası.
  * Tasarım: unslop (Damir Sokolovsky, CC BY 4.0, https://github.com/heydamir/unslop) kurallarıyla elden geçirildi.
  *   Ürün      Düğün fotoğrafçısının çektiği kareyi saniyeler içinde misafire ulaştırıp satmasını sağlar
  *   Karakter  sıcak, özenli, sakin
@@ -20,7 +20,7 @@ import './landing.css';
 
 const TOUR = [
   {
-    title: 'Anıkare',
+    title: 'Karemde',
     text: 'Düğünde çekilen fotoğraflar saniyeler içinde misafirlere ulaşır; sonra gelin ve damada galeri olarak teslim edilir. Kısa bir tur yapalım.',
   },
   {
@@ -198,7 +198,7 @@ const FAQ = [
   ],
   [
     'Ödemeyi kim alıyor?',
-    'Satıcı fotoğrafçıdır ve ödemeyi doğrudan o alır: elden ya da IBAN’ına. Anıkare paraya dokunmaz, satıştan pay almaz. Fotoğrafçı ödemeyi panelden onaylayınca fotoğraflar indirmeye açılır. Misafir sipariş vermeden önce ön bilgilendirme formunu ve mesafeli satış sözleşmesini onaylar.',
+    'Satıcı fotoğrafçıdır ve ödemeyi doğrudan o alır: elden ya da IBAN’ına. Karemde paraya dokunmaz, satıştan pay almaz. Fotoğrafçı ödemeyi panelden onaylayınca fotoğraflar indirmeye açılır. Misafir sipariş vermeden önce ön bilgilendirme formunu ve mesafeli satış sözleşmesini onaylar.',
   ],
   [
     'Misafir satın aldığı fotoğrafı iade edebilir mi?',
@@ -504,7 +504,7 @@ export default function Landing() {
           </div>
         </div>
         <div className="lp-container lp-footer-bottom">
-          <span>© {new Date().getFullYear()} Anıkare · Harun Can Eliaçık ve Rümeysa Yücel. Tüm hakları saklıdır.</span>
+          <span>© {new Date().getFullYear()} Karemde · Harun Can Eliaçık ve Rümeysa Yücel. Tüm hakları saklıdır.</span>
           <span>
             Tanıtım fotoğrafları{' '}
             <a href="https://unsplash.com/license" target="_blank" rel="noreferrer">
