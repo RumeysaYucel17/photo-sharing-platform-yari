@@ -1,5 +1,10 @@
+# DOMAIN birden çok ad alabilir, ör. "karemde.com.tr, www.karemde.com.tr"; her biri için sertifika alınır
 {$DOMAIN:localhost} {
 	encode zstd gzip
+
+	# www.alan-adı -> alan-adı (tek adres: çerezler, oturum ve arama motorları için)
+	@www header_regexp www Host ^www\.(.+)$
+	redir @www https://{re.www.1}{uri} permanent
 
 	# Güvenlik başlıkları + yapay zekâ eğitimi / veri madenciliği yasağı (robots.txt ve ai.txt ile birlikte)
 	header {
