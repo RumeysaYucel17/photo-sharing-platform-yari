@@ -21,7 +21,7 @@ export const LEGAL_UPDATED = '29 Kasım 2026';
 export const company = {
   brand: 'Anıkare',
   // Şirket yoksa işletmeci kuruculardır (gerçek kişiler)
-  title: v('VITE_LEGAL_TITLE', `${FOUNDERS} (gerçek kişiler)`),
+  title: v('VITE_LEGAL_TITLE', FOUNDERS),
   isCompany: !!v('VITE_LEGAL_TITLE'),
   address: v('VITE_LEGAL_ADDRESS', '[Açık adres]'),
   taxOffice: v('VITE_LEGAL_TAX_OFFICE'),

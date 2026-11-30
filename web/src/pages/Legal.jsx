@@ -32,7 +32,8 @@ const TITLES = {
 const Op = () => (
   <>
     {[
-      `${C.title} (${C.brand})`,
+      // Şirket yokken: "Harun Can Eliaçık ve Rümeysa Yücel (Anıkare, gerçek kişiler)"
+      `${C.title} (${C.brand}${C.isCompany ? '' : ', gerçek kişiler'})`,
       C.address,
       C.taxId && `${C.taxOffice ? `${C.taxOffice} V.D. ` : ''}${C.taxId}`,
       C.mersis && `MERSİS ${C.mersis}`,
@@ -157,8 +158,8 @@ function Misafir() {
       </p>
       <h2>Veri sorumlusu ve veri işleyen</h2>
       <p>
-        Veri sorumlusu, etkinliği oluşturan ve adı misafir sayfasında yazan fotoğrafçıdır. {C.brand} (<Op />) bu verileri fotoğrafçı adına
-        işleyen veri işleyendir.
+        Veri sorumlusu, etkinliği oluşturan ve adı misafir sayfasında yazan fotoğrafçıdır. <Op /> bu verileri fotoğrafçı adına işleyen veri
+        işleyendir.
       </p>
       <h2>İşlenen veri</h2>
       <p>
