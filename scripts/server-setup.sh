@@ -57,10 +57,12 @@ if [ ! -f .env ]; then
   set_env POSTGRES_PASSWORD "$(openssl rand -hex 24)"
   set_env ADMIN_EMAIL "$ADMIN_EMAIL"
   set_env ADMIN_PASSWORD "$ADMIN_PASSWORD"
-  # Ders projesi kurulumu: dosyalar sunucu diskinde, ödeme test sayfasıyla.
-  # Cloudflare R2 ve iyzico sandbox anahtarları eklenince bu iki satırı s3 / iyzico yapın.
+  # Gerçek kullanım: dosyalar sunucunun diskinde (sunucu Türkiye'deyse yurt dışı aktarım doğmaz),
+  # misafir ödemeyi doğrudan fotoğrafçıya yapar. 'mock' kart istemeden "ödendi" saydığı için
+  # canlı ortamda ASLA kullanılmaz. Şirket kurulana kadar ücretsiz pilot modu açıktır.
   set_env STORAGE_DRIVER local
-  set_env PAYMENT_PROVIDER mock
+  set_env PAYMENT_PROVIDER offline
+  set_env PILOT_MODE 1
   # iyzico anahtarları ortam değişkeni olarak verildiyse gerçek ödeme sayfası kullanılır:
   #   sudo IYZICO_API_KEY=... IYZICO_SECRET_KEY=... bash scripts/server-setup.sh <alan-adı>
   # (canlı anahtarda IYZICO_BASE_URL=https://api.iyzipay.com de verin; yoksa sandbox kullanılır)
