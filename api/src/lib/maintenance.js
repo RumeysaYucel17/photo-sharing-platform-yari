@@ -57,7 +57,33 @@ export async function purgeExpired({ log = console.log } = {}) {
     await deleteEvent(e.event_id);
     log(`Süresi dolan galeri silindi: ${e.event_id}`);
   }
-  const p = await query(`UPDATE payments SET status = 'failure' WHERE status = 'initiated' AND created_at < now() - interval '2 hours'`);
-  const o = await query(`UPDATE orders SET status = 'failed' WHERE status = 'pending' AND created_at < now() - interval '2 hours'`);
-  return { facesPurged: faceDue.length, purged: expired.length, failedPayments: p.rowCount ?? 0, failedOrders: o.rowCount ?? 0 };
+  // 3) Yarım kalan ödemeler. Kartla ödemede sonuç dakikalar içinde gelir: 2 saat yeter.
+  //    Doğrudan ödemede misafir fotoğrafçıya günler sonra ödeyebilir: 30 gün beklenir.
+  const p = await query(
+    `UPDATE payments SET status = 'failure'
+      WHERE status = 'initiated' AND provider <> 'offline' AND created_at < now() - interval '2 hours'`,
+  );
+  const o = await query(
+    `UPDATE orders SET status = 'failed'
+      WHERE status = 'pending' AND payment_method <> 'offline' AND created_at < now() - interval '2 hours'`,
+  );
+  const off = await query(
+    `UPDATE orders SET status = 'failed'
+      WHERE status = 'pending' AND payment_method = 'offline' AND created_at < now() - interval '30 days'`,
+  );
+
+  // 4) Güvenlik ağı: etkinliği başka bir yoldan silinmiş (ör. hesap silme) ama kişisel bilgisi duran siparişler
+  const orphans = await query(`DELETE FROM orders WHERE event_id IS NULL AND status <> 'paid'`);
+  const anon = await query(
+    `UPDATE orders SET buyer_name = '-', buyer_surname = '-', buyer_email = 'silindi@anikare.invalid', buyer_phone = '-',
+            anonymized_at = now()
+      WHERE event_id IS NULL AND anonymized_at IS NULL`,
+  );
+  return {
+    facesPurged: faceDue.length,
+    purged: expired.length,
+    failedPayments: p.rowCount ?? 0,
+    failedOrders: (o.rowCount ?? 0) + (off.rowCount ?? 0),
+    orphanOrders: (orphans.rowCount ?? 0) + (anon.rowCount ?? 0),
+  };
 }

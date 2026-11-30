@@ -4,7 +4,7 @@ import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import { many, one, query } from '../db.js';
 import { requireAdmin } from '../lib/auth.js';
-import { keys, storage } from '../lib/storage.js';
+import { deleteEvent } from '../lib/maintenance.js';
 import { HttpError } from '../lib/util.js';
 
 const r = Router();
@@ -65,8 +65,10 @@ r.patch('/users/:id', async (req, res) => {
 
 r.delete('/users/:id', async (req, res) => {
   if (req.params.id === req.auth.sub) throw new HttpError(400, 'Kendi hesabınızı silemezsiniz');
+  // Her etkinlik galeri silmesiyle aynı yoldan silinir: dosyalar, ödenmemiş siparişler silinir;
+  // ödenmiş siparişlerin kişisel bilgileri çıkarılır
   const evs = await many('SELECT event_id FROM events WHERE photographer_id = $1', [req.params.id]);
-  for (const e of evs) await storage.deletePrefix(keys.eventPrefix(e.event_id));
+  for (const e of evs) await deleteEvent(e.event_id);
   const u = await one('DELETE FROM users WHERE user_id = $1 RETURNING user_id', [req.params.id]);
   if (!u) throw new HttpError(404, 'Kullanıcı bulunamadı');
   res.json({ ok: true });

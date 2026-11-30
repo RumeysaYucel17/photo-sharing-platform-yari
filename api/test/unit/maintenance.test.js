@@ -51,7 +51,8 @@ describe('purgeExpired (FR-24)', () => {
     const r = await purgeExpired({ log: () => {} });
     expect(r.purged).toBe(0);
     expect(store.deletePrefix).not.toHaveBeenCalled();
-    expect(db.query.mock.calls.some(([sql]) => /DELETE/.test(sql))).toBe(false);
+    // Sahipsiz sipariş temizliği her çalışmada yapılır; etkinlik, yüz ve dosya silmesi olmamalı
+    expect(db.query.mock.calls.some(([sql]) => /DELETE/.test(sql) && !/event_id IS NULL/.test(sql))).toBe(false);
   });
 
   it('dosyalar silinemezse etkinlik kaydı da silinmez (yarım silme olmaz)', async () => {
@@ -62,9 +63,9 @@ describe('purgeExpired (FR-24)', () => {
   });
 
   it('2 saatten eski tamamlanmamış ödeme ve siparişleri başarısız yapar', async () => {
-    db.query.mockResolvedValueOnce({ rowCount: 3 }).mockResolvedValueOnce({ rowCount: 2 });
+    db.query.mockResolvedValueOnce({ rowCount: 3 }).mockResolvedValueOnce({ rowCount: 2 }).mockResolvedValueOnce({ rowCount: 1 });
     const r = await purgeExpired({ log: () => {} });
-    expect(r).toMatchObject({ failedPayments: 3, failedOrders: 2 });
+    expect(r).toMatchObject({ failedPayments: 3, failedOrders: 3 });
     const sqls = db.query.mock.calls.map(([sql]) => sql);
     expect(sqls[0]).toMatch(/payments SET status = 'failure'.*interval '2 hours'/s);
     expect(sqls[1]).toMatch(/orders SET status = 'failed'.*interval '2 hours'/s);
@@ -102,5 +103,22 @@ describe('purgeExpired (FR-24)', () => {
     expect(anon).toBeGreaterThan(del);
     expect(ev).toBeGreaterThan(anon);
     expect(db.tx).toHaveBeenCalledTimes(1);
+  });
+
+  it('doğrudan ödemeli siparişe 2 saat değil 30 gün süre tanınır', async () => {
+    await purgeExpired({ log: () => {} });
+    const sqls = db.query.mock.calls.map(([q]) => q);
+    expect(sqls.find((q) => /interval '2 hours'/.test(q) && /orders SET/.test(q))).toMatch(/payment_method <> 'offline'/);
+    expect(sqls.find((q) => /payments SET/.test(q))).toMatch(/provider <> 'offline'/);
+    expect(sqls.some((q) => /payment_method = 'offline'.*interval '30 days'/s.test(q))).toBe(true);
+  });
+
+  it('etkinliği olmayan siparişlerde kişisel bilgi bırakılmaz', async () => {
+    await purgeExpired({ log: () => {} });
+    const sqls = db.query.mock.calls.map(([q]) => q);
+    expect(sqls.some((q) => /DELETE FROM orders WHERE event_id IS NULL AND status <> 'paid'/.test(q))).toBe(true);
+    expect(
+      sqls.some((q) => /WHERE event_id IS NULL AND anonymized_at IS NULL/.test(q) && /buyer_email = 'silindi@anikare.invalid'/.test(q)),
+    ).toBe(true);
   });
 });

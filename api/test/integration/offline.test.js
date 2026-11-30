@@ -99,6 +99,14 @@ describe('doğrudan ödeme (FR-20, offline)', () => {
     expect(res.body.order.payTo.title).toBeTruthy();
   });
 
+  it('bakım işi doğrudan ödemeli siparişi 2 saat sonra iptal etmez', async () => {
+    const { purgeExpired } = await import('../../src/lib/maintenance.js');
+    await pool.query(`UPDATE orders SET created_at = now() - interval '3 hours' WHERE order_id = $1`, [orderId]);
+    await purgeExpired({ log: () => {} });
+    const o = (await pool.query('SELECT status FROM orders WHERE order_id = $1', [orderId])).rows[0];
+    expect(o.status).toBe('pending');
+  });
+
   it('başka stüdyo siparişi onaylayamaz', async () => {
     const res = await asStudio(other)(request(app).post(`/api/events/${eventId}/orders/${orderId}/mark-paid`));
     expect(res.status).toBe(404);
