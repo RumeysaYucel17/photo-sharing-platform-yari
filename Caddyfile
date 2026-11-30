@@ -3,7 +3,8 @@
 	encode zstd gzip
 
 	# www.alan-adı -> alan-adı (tek adres: çerezler, oturum ve arama motorları için)
-	@www header_regexp www Host ^www\.(.+)$
+	# Host bir istek başlığı değil, isteğin kendi alanıdır: header_regexp ile değil vars_regexp ile eşlenir
+	@www vars_regexp www {http.request.host} ^www\.(.+)$
 	redir @www https://{re.www.1}{uri} permanent
 
 	# Güvenlik başlıkları + yapay zekâ eğitimi / veri madenciliği yasağı (robots.txt ve ai.txt ile birlikte)
