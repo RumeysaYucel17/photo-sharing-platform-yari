@@ -224,6 +224,16 @@ DO $$ BEGIN
 EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 CREATE INDEX IF NOT EXISTS events_face_expiry_idx ON events(face_expires_at) WHERE faces_purged_at IS NULL;
 
+-- Galeri silinince ödenmiş siparişler silinmez, kişisel bilgileri çıkarılarak saklanır (muhasebe ve istatistik).
+-- Sipariş artık etkinliğe sıkı bağlı değil: etkinlik silinince event_id NULL olur.
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS photographer_id UUID REFERENCES users(user_id) ON DELETE SET NULL;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS event_title     VARCHAR(120);
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS item_count      INT;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS anonymized_at   TIMESTAMPTZ;
+ALTER TABLE orders ALTER COLUMN event_id DROP NOT NULL;
+ALTER TABLE orders DROP CONSTRAINT IF EXISTS orders_event_id_fkey;
+ALTER TABLE orders ADD CONSTRAINT orders_event_id_fkey FOREIGN KEY (event_id) REFERENCES events(event_id) ON DELETE SET NULL;
+
 -- Başlangıç planları
 INSERT INTO subscription_plans (name, storage_quota_gb, monthly_price) VALUES
   ('Başlangıç', 100, 749.00),

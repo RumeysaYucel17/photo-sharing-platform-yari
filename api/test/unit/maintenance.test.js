@@ -3,7 +3,11 @@
 //   2) galeri süresi dolan etkinlik dosyaları ve kaydıyla silinir
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const db = vi.hoisted(() => ({ many: vi.fn(), query: vi.fn() }));
+const db = vi.hoisted(() => {
+  const d = { many: vi.fn(), query: vi.fn() };
+  d.tx = vi.fn(async (fn) => fn({ query: d.query }));
+  return d;
+});
 const store = vi.hoisted(() => ({ deletePrefix: vi.fn() }));
 vi.mock('../../src/db.js', () => db);
 vi.mock('../../src/lib/storage.js', () => ({
@@ -20,6 +24,7 @@ const due = ({ faces = [], galleries = [] } = {}) =>
 beforeEach(() => {
   vi.clearAllMocks();
   db.query.mockResolvedValue({ rowCount: 0 });
+  store.deletePrefix.mockResolvedValue(undefined); // önceki testin hata sahtesi taşınmasın
   due();
 });
 
@@ -84,5 +89,18 @@ describe('purgeExpired (FR-24)', () => {
     const sql = db.many.mock.calls.map(([q]) => q).find((q) => q.includes('faces_purged_at IS NULL'));
     expect(sql).toMatch(/face_expires_at < now\(\)/);
     expect(sql).toMatch(/expires_at IS NULL OR expires_at >= now\(\)/);
+  });
+
+  it('galeri silinirken ödenmemiş siparişler silinir, ödenmişlerin kişisel bilgileri çıkarılır', async () => {
+    due({ galleries: [{ event_id: 'e5' }] });
+    await purgeExpired({ log: () => {} });
+    const sqls = db.query.mock.calls.map(([q]) => q);
+    const del = sqls.findIndex((q) => /DELETE FROM orders WHERE event_id = \$1 AND status <> 'paid'/.test(q));
+    const anon = sqls.findIndex((q) => /UPDATE orders o/.test(q) && /buyer_email = 'silindi@anikare.invalid'/.test(q));
+    const ev = sqls.findIndex((q) => q.startsWith('DELETE FROM events'));
+    expect(del).toBeGreaterThan(-1);
+    expect(anon).toBeGreaterThan(del);
+    expect(ev).toBeGreaterThan(anon);
+    expect(db.tx).toHaveBeenCalledTimes(1);
   });
 });

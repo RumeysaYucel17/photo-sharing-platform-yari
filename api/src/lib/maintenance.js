@@ -4,10 +4,35 @@
  *  - FR-24: galeri süresi dolan etkinlikleri dosyaları ve tüm verileriyle siler
  *  - Tamamlanmayan ödemeler 2 saat sonra "failure" / "failed" olur
  * Veritabanında ON DELETE CASCADE sayesinde etkinlik silinince fotoğraflar, yüz vektörleri,
- * misafir oturumları, siparişler ve albüm seçimleri de silinir.
+ * misafir oturumları ve albüm seçimleri de silinir. Ödenmiş siparişler silinmez: alıcının adı, e-postası ve
+ * telefonu çıkarılır; tutar, tarih, adet, fotoğrafçı ve etkinlik adı kalır (muhasebe ve platform istatistiği).
+ * Ödenmemiş (bekleyen / başarısız) siparişlerin saklanacak bir değeri yoktur, silinir.
  */
-import { many, query } from '../db.js';
+import { many, query, tx } from '../db.js';
 import { keys, storage } from './storage.js';
+
+/**
+ * Etkinliği tamamen siler (galeri süresi dolduğunda ya da fotoğrafçı sildiğinde).
+ * Önce dosyalar: depolama silinemezse veritabanına dokunulmaz, yarım silme olmaz.
+ */
+export async function deleteEvent(eventId) {
+  await storage.deletePrefix(keys.eventPrefix(eventId));
+  await tx(async (c) => {
+    await c.query(`DELETE FROM orders WHERE event_id = $1 AND status <> 'paid'`, [eventId]);
+    await c.query(
+      `UPDATE orders o
+          SET photographer_id = e.photographer_id,
+              event_title     = e.title,
+              item_count      = (SELECT count(*) FROM order_items i WHERE i.order_id = o.order_id),
+              buyer_name = '-', buyer_surname = '-', buyer_email = 'silindi@anikare.invalid', buyer_phone = '-',
+              anonymized_at   = now()
+         FROM events e
+        WHERE e.event_id = $1 AND o.event_id = $1`,
+      [eventId],
+    );
+    await c.query('DELETE FROM events WHERE event_id = $1', [eventId]);
+  });
+}
 
 export async function purgeExpired({ log = console.log } = {}) {
   // 1) Yüz verileri: galeri açık kalsa da etkinlikten 90 gün sonra silinir. Tek SQL ifadesi = tek işlem (yarım silme olmaz).
@@ -29,8 +54,7 @@ export async function purgeExpired({ log = console.log } = {}) {
   // 2) Galeri: fotoğrafçının seçtiği süre dolunca her şey silinir
   const expired = await many(`SELECT event_id FROM events WHERE expires_at IS NOT NULL AND expires_at < now()`);
   for (const e of expired) {
-    await storage.deletePrefix(keys.eventPrefix(e.event_id)); // önce dosyalar (R2 / disk)
-    await query('DELETE FROM events WHERE event_id = $1', [e.event_id]);
+    await deleteEvent(e.event_id);
     log(`Süresi dolan galeri silindi: ${e.event_id}`);
   }
   const p = await query(`UPDATE payments SET status = 'failure' WHERE status = 'initiated' AND created_at < now() - interval '2 hours'`);

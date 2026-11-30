@@ -71,4 +71,28 @@ describe('süresi dolan galerilerin silinmesi (FR-24, NFR-10)', () => {
     const row = await pool.query('SELECT faces_purged_at FROM events WHERE event_id = $1', [ev]);
     expect(row.rows[0].faces_purged_at).not.toBeNull();
   });
+
+  it('galeri silinince ödenmiş sipariş kişisel bilgisi çıkarılarak kalır, ödenmemiş sipariş silinir', async () => {
+    const ev = await makeEvent(userId, `now() - interval '1 day'`);
+    const ins = (status) =>
+      pool.query(
+        `INSERT INTO orders (event_id, buyer_name, buyer_surname, buyer_email, buyer_phone, total_amount, platform_fee, status, access_token_hash)
+         VALUES ($1, 'Zeynep', 'Kaya', 'zeynep@ornek.com', '05321234567', 450, 0, $2, 'h') RETURNING order_id`,
+        [ev, status],
+      );
+    const paid = (await ins('paid')).rows[0].order_id;
+    const pending = (await ins('pending')).rows[0].order_id;
+    await purgeExpired({ log: () => {} });
+    const o = (await pool.query('SELECT * FROM orders WHERE order_id = $1', [paid])).rows[0];
+    expect(o).toBeTruthy();
+    expect(o.event_id).toBeNull();
+    expect(o.buyer_name).toBe('-');
+    expect(o.buyer_email).toBe('silindi@anikare.invalid');
+    expect(o.photographer_id).toBe(userId);
+    expect(o.event_title).toBe('Test');
+    expect(o.anonymized_at).not.toBeNull();
+    expect(Number(o.total_amount)).toBe(450);
+    expect((await pool.query('SELECT 1 FROM orders WHERE order_id = $1', [pending])).rowCount).toBe(0);
+    await pool.query('DELETE FROM orders WHERE order_id = $1', [paid]);
+  });
 });

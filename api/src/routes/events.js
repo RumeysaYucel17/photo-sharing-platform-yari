@@ -7,10 +7,11 @@ import { config } from '../config.js';
 import { ownEvent, requirePhotographer } from '../lib/auth.js';
 import { publish, subscribe } from '../lib/redis.js';
 import { cleanUrls } from '../lib/photoUrls.js';
-import { storage, keys } from '../lib/storage.js';
+import { storage } from '../lib/storage.js';
 import { HttpError, orderCode, randomToken, slugify } from '../lib/util.js';
 import { assertTransition, nextStates } from '../domain/stateMachines.js';
 import { DomainEvent } from '../domain/domainEvents.js';
+import { deleteEvent } from '../lib/maintenance.js';
 
 const r = Router();
 r.use(requirePhotographer);
@@ -184,11 +185,11 @@ r.patch('/:eventId', async (req, res) => {
   res.json({ event: publicEvent(updated, await stats(e.event_id)) });
 });
 
-// KVKK: etkinliği silmek tüm fotoğrafları, yüz vektörlerini ve misafir oturumlarını siler
+// KVKK: etkinliği silmek tüm fotoğrafları, yüz vektörlerini ve misafir oturumlarını siler;
+// ödenmiş siparişler kişisel bilgileri çıkarılarak kalır
 r.delete('/:eventId', async (req, res) => {
   const e = await ownEvent(req);
-  await storage.deletePrefix(keys.eventPrefix(e.event_id));
-  await query('DELETE FROM events WHERE event_id = $1', [e.event_id]);
+  await deleteEvent(e.event_id);
   res.json({ ok: true });
 });
 
