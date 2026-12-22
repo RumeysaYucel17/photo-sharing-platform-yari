@@ -2,6 +2,7 @@ import { config } from '../config.js';
 import { HttpError } from './util.js';
 import { maskText } from './mask.js';
 
+// #region API - Node.js, Python yüz servisine bağlanır; SAFETY - TRY CATCH ve zaman aşımı
 // Selfie'de misafir ekranda bekler; fotoğraflar kuyrukta işlendiği için daha uzun süre tanınır
 const TIMEOUT_MS = { selfie: 20_000, photo: 90_000 };
 const UNAVAILABLE = 'Yüz tanıma şu anda kullanılamıyor. Lütfen biraz sonra tekrar deneyin.';
@@ -28,3 +29,4 @@ export async function embedFaces(buffer, mode = 'photo', filename = 'image.jpg')
     throw new HttpError(503, UNAVAILABLE);
   }
 }
+// #endregion

@@ -29,6 +29,7 @@ function ConsentText({ ev }) {
   );
 }
 
+// #region ETHICS - yapay zekâ uyarısı
 /** Yapay zekâ uyarısı: eşleştirme kesin değildir, son kararı misafir ve fotoğrafçı verir. */
 function MatchNotice({ ev }) {
   return (
@@ -38,6 +39,7 @@ function MatchNotice({ ev }) {
     </p>
   );
 }
+// #endregion
 
 // Misafir turu: adım adım ilerleyen sayfanın her aşaması için ayrı (FR-27)
 const TOURS = {
@@ -86,7 +88,9 @@ export default function GuestEvent() {
   const [err, setErr] = useState(null);
   const [token, setToken] = useState(() => store.get(gkey(slug)));
   const [step, setStep] = useState(token ? 'photos' : 'intro');
+  // #region ETHICS - rıza kutusu başlangıçta boş (false)
   const [consent, setConsent] = useState(false);
+  // #endregion
   const [tableNo, setTableNo] = useState(params.get('masa') || store.get(`${gkey(slug)}_masa`) || '');
   const [busy, setBusy] = useState(false);
   const [photos, setPhotos] = useState(null);
@@ -160,6 +164,7 @@ export default function GuestEvent() {
     return () => clearTimeout(t);
   }, [photos, seen, slug]);
 
+  // #region SAFETY - TRY CATCH: arayüzde hata kullanıcıya gösterilir
   const sendSelfie = async (blob) => {
     setBusy(true);
     setErr(null);
@@ -179,6 +184,7 @@ export default function GuestEvent() {
       setBusy(false);
     }
   };
+  // #endregion
 
   const toggleCart = (id) =>
     setCart((c) => {

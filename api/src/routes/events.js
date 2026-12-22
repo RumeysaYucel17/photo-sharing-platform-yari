@@ -150,6 +150,7 @@ r.get('/:eventId', async (req, res) => {
   res.json({ event: publicEvent(e, await stats(e.event_id)) });
 });
 
+// #region SECURITY - SQL INJECTION: dinamik UPDATE, sütun adı kodda sabit, değer parametre
 r.patch('/:eventId', async (req, res) => {
   const e = await ownEvent(req);
   const b = eventSchema.partial().parse(req.body);
@@ -185,6 +186,7 @@ r.patch('/:eventId', async (req, res) => {
   const updated = await one(`UPDATE events SET ${sets.join(', ')} WHERE event_id = $${vals.length} RETURNING *`, vals);
   res.json({ event: publicEvent(updated, await stats(e.event_id)) });
 });
+// #endregion
 
 // KVKK: etkinliği silmek tüm fotoğrafları, yüz vektörlerini ve misafir oturumlarını siler;
 // ödenmiş siparişler kişisel bilgileri çıkarılarak kalır
@@ -285,9 +287,11 @@ r.get('/:eventId/orders', async (req, res) => {
     orders: rows.map((o) => ({
       id: o.order_id,
       buyer: `${o.buyer_name} ${o.buyer_surname}`,
+      // #region ETHICS - MASKELEME: sipariş listesi
       // Listede maskeli; açık hâli yalnızca /orders/:orderId/contact ile, gerektiğinde istenir
       email: maskEmail(o.buyer_email),
       phone: maskPhone(o.buyer_phone),
+      // #endregion
       itemCount: o.is_bundle ? 'Paket' : o.item_count,
       totalTl: o.total_amount,
       platformFeeTl: o.platform_fee,
@@ -301,6 +305,7 @@ r.get('/:eventId/orders', async (req, res) => {
   });
 });
 
+// #region ETHICS - MASKELEME: açık bilgi yalnızca etkinliğin sahibine
 // Alıcının açık iletişim bilgisi: yalnızca etkinliğin sahibi, tek sipariş için ("Göster" düğmesi)
 r.get('/:eventId/orders/:orderId/contact', async (req, res) => {
   const e = await ownEvent(req);
@@ -311,6 +316,7 @@ r.get('/:eventId/orders/:orderId/contact', async (req, res) => {
   if (!o) throw new HttpError(404, 'Sipariş bulunamadı');
   res.json({ email: o.buyer_email, phone: o.buyer_phone });
 });
+// #endregion
 
 // Doğrudan ödeme (offline): misafir fotoğrafçıya ödedikten sonra fotoğrafçı siparişi onaylar ya da iptal eder.
 // Yalnızca bekleyen ve doğrudan ödemeli siparişler değişir; kartla ödenen siparişlere elle dokunulamaz.

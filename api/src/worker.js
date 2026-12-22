@@ -115,6 +115,7 @@ async function buildZip(job) {
 
 const concurrency = Number(process.env.WORKER_CONCURRENCY || 2);
 
+// #region SAFETY - başarısız iş yeniden denenir, son denemede işaretlenir
 const photoWorker = new Worker('photos', processPhoto, { connection, concurrency });
 photoWorker.on('failed', async (job, err) => {
   console.error(`Fotoğraf işlenemedi ${job?.data?.photoId}: ${maskText(err.message)}`);
@@ -125,6 +126,7 @@ photoWorker.on('failed', async (job, err) => {
     ]);
   }
 });
+// #endregion
 photoWorker.on('completed', (job, r) => console.log(`✓ ${job.data.photoId} ${JSON.stringify(r)}`));
 
 const zipWorker = new Worker('zips', buildZip, { connection, concurrency: 1 });

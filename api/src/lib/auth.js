@@ -3,6 +3,7 @@ import { config } from '../config.js';
 import { one } from '../db.js';
 import { HttpError, sha256 } from './util.js';
 
+// #region SECURITY - JWT: oturum anahtarı üretme ve doğrulama (TRY CATCH)
 // Token rolleri: 'photographer' | 'admin' (stüdyo), 'customer' (müşteri hesabı), 'couple' (tek galeri). Misafirler rastgele token kullanır.
 export function sign(payload, expiresIn = '30d') {
   return jwt.sign(payload, config.jwtSecret, { expiresIn });
@@ -22,7 +23,9 @@ export function verify(token) {
     return null;
   }
 }
+// #endregion
 
+// #region SECURITY - rol kontrolü: herkes yalnızca kendi verisine erişir
 export function requireRole(...roles) {
   return (req, _res, next) => {
     const t = readToken(req);
@@ -44,6 +47,7 @@ export async function ownEvent(req) {
   if (!ev) throw new HttpError(404, 'Etkinlik bulunamadı');
   return ev;
 }
+// #endregion
 
 /**
  * Yükleme yetkisi: fotoğrafçı oturumu (panelden yükleme) ya da

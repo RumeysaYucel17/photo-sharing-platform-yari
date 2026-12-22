@@ -7,8 +7,11 @@ pg.types.setTypeParser(20, (v) => Number(v));
 // NUMERIC (para tutarları) -> sayı
 pg.types.setTypeParser(1700, (v) => (v === null ? null : Number(v)));
 
+// #region DATABASE - veritabanı bağlantısı (PostgreSQL havuzu)
 export const pool = new pg.Pool({ connectionString: config.databaseUrl, max: 10, connectionTimeoutMillis: 5000 });
+// #endregion
 
+// #region SAFETY - veritabanı kapanınca süreç çökmez
 // Veritabanı kapanırsa boştaki bağlantılar 'error' olayı yayar. Dinleyici olmazsa Node.js süreci çöker;
 // burada yakalanır, API ayakta kalır ve veritabanı dönünce havuz kendiliğinden yeniden bağlanır.
 const logConnectionError = (e) => console.error(`HATA: veritabanı bağlantısı koptu: ${maskText(e.message)}`);
@@ -23,7 +26,9 @@ export const isDbDown = (e) => DOWN_CODES.has(e?.code) || DOWN_MESSAGE.test(e?.m
 const NO_CONNECTION = new Set(['ECONNREFUSED', 'ENOTFOUND', 'EAI_AGAIN']);
 /** Bağlantı hiç kurulamadı: sorgu veritabanına ulaşmadı, yani bir şey yazılmış olamaz. */
 export const neverConnected = (e) => NO_CONNECTION.has(e?.code) || /timeout exceeded when trying to connect/i.test(e?.message || '');
+// #endregion
 
+// #region SECURITY - SQL INJECTION: sorgu metni ve değerler ($1, $2) ayrı gönderilir
 export async function query(text, params) {
   const res = await pool.query(text, params);
   return res;
@@ -38,7 +43,9 @@ export async function many(text, params) {
   const res = await pool.query(text, params);
   return res.rows;
 }
+// #endregion
 
+// #region SAFETY - TRY CATCH: transaction, COMMIT ve ROLLBACK
 /** İşlemi (transaction) çalıştırır: hepsi kaydedilir ya da hiçbiri. */
 export async function tx(fn) {
   const client = await pool.connect();
@@ -66,6 +73,7 @@ export async function tx(fn) {
     client.release(broken);
   }
 }
+// #endregion
 
 // pgvector metin biçimi: [0.1,0.2,...]
 export function toVector(arr) {

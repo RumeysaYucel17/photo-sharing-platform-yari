@@ -1,6 +1,8 @@
 node_modules/
 dist/
+# region SECURITY - ENV: gizli bilgiler Git'e girmez
 .env
+# endregion
 data/
 *.log
 .photoshare-state.json

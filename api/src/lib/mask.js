@@ -1,3 +1,4 @@
+// #region ETHICS - MASKELEME: e-posta, telefon ve kimlik no yıldızlama
 /**
  * Kişisel veri maskeleme (KVKK): e-posta, telefon ve kimlik numaraları loglarda ve listelerde açık görünmez.
  *  - maskEmail / maskPhone : tek bir alanı yıldızlar (panel listeleri)
@@ -31,3 +32,4 @@ export function maskText(text) {
     .replace(PHONE, (m) => maskPhone(m))
     .replace(ID_NUMBER, '***');
 }
+// #endregion

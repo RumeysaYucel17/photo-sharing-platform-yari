@@ -21,10 +21,12 @@ import { httpMetrics, registry } from './lib/metrics.js';
 // API sözleşmesi (OpenAPI 3): tek kaynak src/openapi.yaml
 export const openapi = YAML.parse(fs.readFileSync(new URL('./openapi.yaml', import.meta.url), 'utf8'));
 
+// #region WEB FRAMEWORK - Express uygulaması
 export const app = express();
 app.set('trust proxy', 1); // Caddy arkasında gerçek IP
 app.disable('x-powered-by');
 app.use(httpMetrics); // Hafta 6: gözlemlenebilirlik (Prometheus)
+// #endregion
 
 // Yerel depolama PUT'ları ham dosya akışıdır; JSON ayrıştırıcıdan önce bağla
 if (config.storage.driver === 'local') app.use('/api/files', fileRoutes);
@@ -50,6 +52,7 @@ app.get('/api/docs', (_req, res) => {
 <script>SwaggerUIBundle({ url: '/api/openapi.json', dom_id: '#ui', deepLinking: true });</script></body></html>`);
 });
 
+// #region API - uç noktalar (her modülün adresi)
 app.use('/api/auth', authRoutes);
 app.use('/api/customer', customerRoutes);
 app.use('/api/events', eventRoutes);
@@ -59,9 +62,11 @@ app.use('/api/c', coupleRoutes);
 app.use('/api/payments', paymentRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/meta', metaRoutes);
+// #endregion
 
 app.use('/api', (_req, res) => res.status(404).json({ error: 'Bulunamadı' }));
 
+// #region SAFETY - TRY CATCH: merkezi hata yakalayıcı, teknik ayrıntı kullanıcıya gitmez, log MASKELEME
 // Hata yakalayıcı: Express 5 async hataları buraya iletir
 app.use((err, req, res, _next) => {
   if (err instanceof ZodError) {
@@ -94,5 +99,6 @@ app.use((err, req, res, _next) => {
   }
   res.status(status).json({ error: message });
 });
+// #endregion
 
 export default app;

@@ -48,6 +48,7 @@ async function eventBySlug(slug) {
   return e;
 }
 
+// #region SECURITY - SQL INJECTION: yüz araması da parametreli (pgvector)
 export async function matchPhotos(eventId, embeddingVec) {
   return many(
     `SELECT p.*, m.dist FROM (
@@ -59,6 +60,7 @@ export async function matchPhotos(eventId, embeddingVec) {
     [embeddingVec, eventId, config.faceMatchMaxDistance],
   );
 }
+// #endregion
 
 async function presentPhotos(rows) {
   const out = [];
@@ -119,6 +121,7 @@ r.post('/:slug/selfie', selfieLimiter, upload.single('selfie'), async (req, res)
       'Bu etkinlikte yüzle arama süresi doldu; yüz verileri KVKK gereği silindi. Fotoğraflar için fotoğrafçınıza başvurun.',
     );
   }
+  // #region ETHICS - açık rıza sunucuda da kontrol edilir, selfie diske yazılmaz
   if (req.body.consent !== 'true') throw new HttpError(400, 'Devam etmek için açık rıza metnini onaylamanız gerekiyor');
   if (!req.file) throw new HttpError(400, 'Selfie bulunamadı');
 
@@ -136,6 +139,7 @@ r.post('/:slug/selfie', selfieLimiter, upload.single('selfie'), async (req, res)
      VALUES ($1,$2,$3,$4,now(),$5) RETURNING session_id`,
     [e.event_id, sha256(token), vec, tableNo, CONSENT_VERSION],
   );
+  // #endregion
   const photos = await presentPhotos(await matchPhotos(e.event_id, vec));
   res.status(201).json({ guestToken: token, sessionId: s.session_id, photos });
 });
@@ -149,6 +153,7 @@ r.get('/:slug/me', async (req, res) => {
   res.json({ tableNo: s.table_no, photos });
 });
 
+// #region ETHICS - misafir yüz verisini siler
 // KVKK: misafir kendi yüz verisini istediği an silebilir (FR-23)
 r.delete('/:slug/me', async (req, res) => {
   const e = await eventBySlug(req.params.slug);
@@ -156,6 +161,7 @@ r.delete('/:slug/me', async (req, res) => {
   await query('DELETE FROM guest_sessions WHERE session_id = $1', [s.session_id]);
   res.json({ ok: true });
 });
+// #endregion
 
 r.patch('/:slug/me', async (req, res) => {
   const e = await eventBySlug(req.params.slug);
@@ -249,6 +255,7 @@ r.post('/:slug/checkout', async (req, res) => {
   if (t.total <= 0) throw new HttpError(400, 'Tutar sıfır olamaz');
 
   const accessKey = randomToken(24);
+  // #region SAFETY - transaction: sipariş, kalemler ve ödeme ya hep ya hiç
   // Sipariş, kalemleri ve ödeme kaydı tek işlemde: biri başarısız olursa hiçbiri kaydedilmez
   const { order, checkout } = await tx(async (c) => {
     const { rows } = await c.query(
@@ -282,6 +289,7 @@ r.post('/:slug/checkout', async (req, res) => {
     );
     return { order: rows[0], checkout: pay };
   });
+  // #endregion
 
   if (order.payment_method === 'offline') {
     await publish(e.event_id, {

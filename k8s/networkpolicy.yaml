@@ -1,3 +1,4 @@
+# region SECURITY - DATABASE gizleme: veritabanına yalnızca arka uç erişir
 # DevSecOps / en az yetki: veritabanı ve Redis'e yalnızca arka uç pod'ları erişebilir
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -12,6 +13,7 @@ spec:
         - podSelector: { matchLabels: { tier: backend } }
         - podSelector: { matchLabels: { app: migrate } }
         - podSelector: { matchLabels: { app: db-backup } }
+# endregion
 ---
 # Yüz servisine yalnızca API ve worker erişir (internete açık değil)
 apiVersion: networking.k8s.io/v1

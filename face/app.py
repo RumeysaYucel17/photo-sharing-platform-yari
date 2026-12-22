@@ -33,6 +33,7 @@ DIM = 512
 MODELS_DIR = os.getenv("MODELS_DIR", "/models")
 
 
+# region OOP - soyutlama (abstraction): soyut üst sınıf
 class FaceBackend(ABC):
     """Yüz tanıma modellerinin ortak soyut sınıfı.
 
@@ -47,6 +48,10 @@ class FaceBackend(ABC):
         """Her yüz için (kutu [x1, y1, x2, y2], güven skoru, 512 boyutlu vektör) döndürür."""
 
 
+# endregion
+
+
+# region OOP - kalıtım (inheritance): InsightFace modeli
 class InsightFaceBackend(FaceBackend):
     name = "insightface"
 
@@ -69,6 +74,10 @@ class InsightFaceBackend(FaceBackend):
         return out
 
 
+# endregion
+
+
+# region OOP - kalıtım ve çok biçimlilik (polymorphism): aynı detect(), farklı model
 class SFaceBackend(FaceBackend):
     name = "sface"
 
@@ -99,6 +108,10 @@ class SFaceBackend(FaceBackend):
         return out
 
 
+# endregion
+
+
+# region SAFETY - TRY CATCH (Python try except): model yüklenemezse nedeni loglanır
 def load_backend() -> FaceBackend:
     t = time.time()
     try:
@@ -111,6 +124,9 @@ def load_backend() -> FaceBackend:
     return b
 
 
+# endregion
+
+
 app = FastAPI(title="Fotoğraf Paylaşım Platformu yüz servisi")
 backend = None
 
@@ -121,6 +137,7 @@ def _startup():
     backend = load_backend()
 
 
+# region SAFETY - TRY CATCH (Python try except): bozuk görüntü 400 döner
 def decode(data: bytes):
     arr = np.frombuffer(data, dtype=np.uint8)
     # IMREAD_COLOR, EXIF yönünü otomatik uygular (telefon selfie'leri için önemli)
@@ -137,6 +154,9 @@ def decode(data: bytes):
         scale = MAX_SIDE / max(h, w)
         img = cv2.resize(img, (int(w * scale), int(h * scale)), interpolation=cv2.INTER_AREA)
     return img, scale, w, h
+
+
+# endregion
 
 
 @app.get("/health")
@@ -158,12 +178,14 @@ async def embed(
         raise HTTPException(status_code=400, detail="Boş dosya")
     img, scale, w, h = decode(data)
     t = time.time()
+    # region SAFETY - TRY CATCH (Python try except) ve OOP - çok biçimlilik: backend.detect()
     try:
         found = backend.detect(img)
     except Exception as e:
         # Tek bir fotoğraftaki model hatası servisi düşürmez; ayrıntı loga, sade mesaj istemciye
         log.exception("Yüz tespiti başarısız (%dx%d)", w, h)
         raise HTTPException(status_code=500, detail="Yüz tespiti başarısız") from e
+    # endregion
 
     faces: list[dict] = []
     for bbox, score, emb in found:

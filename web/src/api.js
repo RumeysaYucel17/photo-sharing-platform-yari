@@ -17,6 +17,7 @@ const store = {
 };
 export { store };
 
+// #region OOP - kapsülleme (encapsulation): get ve set
 export const auth = {
   get token() {
     return store.get('ak_token');
@@ -25,14 +26,18 @@ export const auth = {
     store.set('ak_token', v);
   },
 };
+// #endregion
 
+// #region OOP - kalıtım (inheritance): ApiError, Error sınıfından türer
 export class ApiError extends Error {
   constructor(status, message) {
     super(message);
     this.status = status;
   }
 }
+// #endregion
 
+// #region API - arayüz API'ye buradan bağlanır (fetch); TRY CATCH
 const UNAVAILABLE = 'Servis geçici olarak kullanılamıyor. Lütfen biraz sonra tekrar deneyin.';
 
 export async function api(path, { method = 'GET', body, token, headers = {}, form } = {}) {
@@ -60,6 +65,7 @@ export async function api(path, { method = 'GET', body, token, headers = {}, for
   if (!res.ok) throw new ApiError(res.status, data?.error || (res.status >= 502 ? UNAVAILABLE : `Hata (${res.status})`));
   return data;
 }
+// #endregion
 
 // Müşteri (gelin & damat) hesabı ayrı saklanır: stüdyo ve müşteri oturumları birbirine karışmaz
 export const customerAuth = {
