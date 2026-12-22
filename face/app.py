@@ -16,6 +16,7 @@ Arama/eşleştirme PostgreSQL + pgvector tarafında yapılır.
 import logging
 import os
 import time
+from abc import ABC, abstractmethod
 
 import cv2
 import numpy as np
@@ -32,7 +33,21 @@ DIM = 512
 MODELS_DIR = os.getenv("MODELS_DIR", "/models")
 
 
-class InsightFaceBackend:
+class FaceBackend(ABC):
+    """Yüz tanıma modellerinin ortak soyut sınıfı.
+
+    Servisin geri kalanı yalnızca bu arayüzü bilir; hangi modelin çalıştığını bilmez (çok biçimlilik).
+    Yeni bir model eklemek için bu sınıftan türetip detect() yazmak yeterlidir.
+    """
+
+    name: str
+
+    @abstractmethod
+    def detect(self, img: np.ndarray) -> list[tuple[list[float], float, np.ndarray]]:
+        """Her yüz için (kutu [x1, y1, x2, y2], güven skoru, 512 boyutlu vektör) döndürür."""
+
+
+class InsightFaceBackend(FaceBackend):
     name = "insightface"
 
     def __init__(self):
@@ -54,7 +69,7 @@ class InsightFaceBackend:
         return out
 
 
-class SFaceBackend:
+class SFaceBackend(FaceBackend):
     name = "sface"
 
     def __init__(self):
@@ -84,9 +99,14 @@ class SFaceBackend:
         return out
 
 
-def load_backend():
+def load_backend() -> FaceBackend:
     t = time.time()
-    b = SFaceBackend() if BACKEND == "sface" else InsightFaceBackend()
+    try:
+        b = SFaceBackend() if BACKEND == "sface" else InsightFaceBackend()
+    except Exception:
+        # Modelsiz servis işe yaramaz: nedeni logla ve çık, Docker yeniden başlatır
+        log.exception("Yüz tanıma modeli yüklenemedi: %s", BACKEND)
+        raise
     log.info("Yüz tanıma arka ucu hazır: %s (%.1f sn)", b.name, time.time() - t)
     return b
 
@@ -104,7 +124,11 @@ def _startup():
 def decode(data: bytes):
     arr = np.frombuffer(data, dtype=np.uint8)
     # IMREAD_COLOR, EXIF yönünü otomatik uygular (telefon selfie'leri için önemli)
-    img = cv2.imdecode(arr, cv2.IMREAD_COLOR)
+    try:
+        img = cv2.imdecode(arr, cv2.IMREAD_COLOR)
+    except cv2.error as e:
+        log.warning("Görüntü çözülemedi: %s", e)
+        img = None
     if img is None:
         raise HTTPException(status_code=400, detail="Görüntü okunamadı")
     h, w = img.shape[:2]
@@ -134,7 +158,12 @@ async def embed(
         raise HTTPException(status_code=400, detail="Boş dosya")
     img, scale, w, h = decode(data)
     t = time.time()
-    found = backend.detect(img)
+    try:
+        found = backend.detect(img)
+    except Exception as e:
+        # Tek bir fotoğraftaki model hatası servisi düşürmez; ayrıntı loga, sade mesaj istemciye
+        log.exception("Yüz tespiti başarısız (%dx%d)", w, h)
+        raise HTTPException(status_code=500, detail="Yüz tespiti başarısız") from e
 
     faces: list[dict] = []
     for bbox, score, emb in found:

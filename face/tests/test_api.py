@@ -2,6 +2,7 @@
 
 import cv2
 import numpy as np
+import pytest
 
 from conftest import fixture_bytes, unit_vec
 
@@ -84,3 +85,36 @@ def test_gercek_fotograf_cozulur(fake_client):
     assert r.status_code == 200
     assert r.json()["faces"] == []
     assert fb.last_shape[2] == 3
+
+
+def test_model_hatasi_servisi_dusurmez(fake_client, monkeypatch):
+    client, fb = fake_client([])
+
+    def patla(img):
+        raise RuntimeError("model ici ayrinti")
+
+    monkeypatch.setattr(fb, "detect", patla)
+    r = client.post("/embed", files={"file": ("a.jpg", jpeg(100, 100), "image/jpeg")})
+    assert r.status_code == 500
+    assert r.json() == {"detail": "Yüz tespiti başarısız"}
+    assert client.get("/health").status_code == 200
+
+
+def test_opencv_hatasi_400_doner(fake_client, monkeypatch):
+    client, _ = fake_client([])
+
+    def patla(*_):
+        raise cv2.error("bozuk veri")
+
+    monkeypatch.setattr(cv2, "imdecode", patla)
+    r = client.post("/embed", files={"file": ("a.jpg", b"xx", "image/jpeg")})
+    assert r.status_code == 400
+
+
+def test_soyut_sinif_dogrudan_olusturulamaz():
+    import app as face_app
+
+    with pytest.raises(TypeError):
+        face_app.FaceBackend()
+    assert issubclass(face_app.InsightFaceBackend, face_app.FaceBackend)
+    assert issubclass(face_app.SFaceBackend, face_app.FaceBackend)
