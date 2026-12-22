@@ -228,8 +228,8 @@ Son çalıştırma sonuçları:
 
 - API birim: **154/154**, API entegrasyon: **47/47** (22 Aralık 2026)
 - Ön yüz birim: **17/17**, canlı yükleyici: **11/11** (22 Aralık 2026)
-- Yüz servisi: **11 geçti**, model yüklü olmadığı için 3 model testi atlandı (22 Aralık 2026)
-- API uçtan uca: **19/19**, Playwright: **4/4** (önceki sürüm)
+- Yüz servisi: **14/14**, model testleri dahil (CI, 22 Aralık 2026)
+- API uçtan uca: **19/19**, Playwright: **5/5** (CI, 22 Aralık 2026)
 - k6 (200 eşzamanlı sanal misafir, kısa deneme): p95 = 4,5 ms, hata oranı %0
 
 **API uçtan uca testi** (`api/test/e2e.js`) şunları sırayla dener: kayıt, etkinlik, önizleme ve orijinal yükleme, yüz eşleşmesi, yanlış kişinin eşleşmemesi, rıza kontrolü, tekrar çekim bildirimi, ödeme, indirme, çift girişi, albüm onayı, CSV, zip, KVKK silme, yönetici işlemleri.
