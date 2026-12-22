@@ -173,7 +173,7 @@ const AUDIENCE = {
 
 const FEATURES = [
   ['upload', 'Önce önizleme', 'Salonun interneti yavaş olsa da fotoğraf beklemeden yayında; orijinaller arkadan gider'],
-  ['face', 'Yüz tanıma', 'Selfie ile eşleştirme platformun kendi sunucusunda yapılır; başkasının fotoğrafı size görünmez'],
+  ['face', 'Yüz tanıma', 'Selfie ile eşleştirme platformun kendi sunucusunda yapılır; size yalnızca eşleşen fotoğraflar gösterilir'],
   ['bell', 'Anlık bildirim', 'Tekrar çekim ve satış bildirimleri sesli olarak telefonunuzda'],
   ['heart', 'Albüm seçimi', 'Gelin ve damat sitede seçer, onaylar, kilitler'],
   ['zip', 'Toplu teslim', 'Tüm fotoğraflar ya da albüm seçimi tek dosyada'],

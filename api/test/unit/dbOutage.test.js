@@ -83,6 +83,22 @@ describe('veritabanı kesintisi', () => {
     expect(db.isDbDown(err)).toBe(false);
   });
 
+  it('bozuk JSON ve bozuk adreste kütüphanenin teknik mesajı dönmez', async () => {
+    const bad = await request(app).post('/api/auth/login').set('content-type', 'application/json').send('{bozuk');
+    expect(bad.status).toBe(400);
+    expect(bad.body).toEqual({ error: 'İstek okunamadı: JSON biçimi hatalı' });
+
+    const big = await request(app)
+      .post('/api/auth/login')
+      .send({ email: 'a'.repeat(1_100_000) });
+    expect(big.status).toBe(413);
+    expect(big.body).toEqual({ error: 'İstek çok büyük' });
+
+    const url = await request(app).get('/api/g/%E0%A4%A');
+    expect(url.status).toBe(400);
+    expect(url.body).toEqual({ error: 'Geçersiz istek' });
+  });
+
   it('kullanıcıya 503 ve anlaşılır mesaj döner; teknik ayrıntı ve kişisel veri sızmaz', async () => {
     stopDb();
     await new Promise((r) => server.close(r));

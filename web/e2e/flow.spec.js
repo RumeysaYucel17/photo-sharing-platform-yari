@@ -58,6 +58,8 @@ test('misafir rıza verir; selfie ile fotoğraflarını bulur, tekrar çekim ist
   const g = await ctx.newPage();
   await g.goto(`/e/${slug}?masa=12`);
   await expect(g.getByText('Fotoğraflarınızı bulalım')).toBeVisible();
+  // Yapay zekâ uyarısı selfie'den önce görünür
+  await expect(g.getByTestId('match-notice')).toContainText('hatalı olabilir');
   // Rıza vermeden devam edilemez
   await expect(g.getByRole('button', { name: 'Devam et' })).toBeDisabled();
   await g.locator('input[type=checkbox]').check();

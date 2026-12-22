@@ -84,9 +84,15 @@ app.use((err, req, res, _next) => {
   }
   const status = err.status || err.statusCode || 500;
   if (status >= 500) console.error(`HATA [${where}]: ${maskText([err.stack || err.message, err.detail].filter(Boolean).join(' | '))}`);
-  // HttpError mesajlarını biz yazarız, güvenlidir; beklenmeyen hataların ayrıntısı canlıda gösterilmez
-  const hide = status >= 500 && config.isProd && !(err instanceof HttpError);
-  res.status(status).json({ error: hide ? 'Sunucu hatası' : err.message });
+  // Yalnızca HttpError mesajlarını biz yazarız. Kütüphanelerin teknik mesajları (ör. bozuk JSON) kullanıcıya gösterilmez
+  let message = err.message;
+  if (!(err instanceof HttpError)) {
+    if (err.type === 'entity.parse.failed') message = 'İstek okunamadı: JSON biçimi hatalı';
+    else if (status === 413) message = 'İstek çok büyük';
+    else if (status < 500) message = 'Geçersiz istek';
+    else if (config.isProd) message = 'Sunucu hatası';
+  }
+  res.status(status).json({ error: message });
 });
 
 export default app;

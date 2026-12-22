@@ -29,6 +29,16 @@ function ConsentText({ ev }) {
   );
 }
 
+/** Yapay zekâ uyarısı: eşleştirme kesin değildir, son kararı misafir ve fotoğrafçı verir. */
+function MatchNotice({ ev }) {
+  return (
+    <p className="small muted" style={{ margin: '12px 0 0' }} data-testid="match-notice">
+      Fotoğraflar yapay zekâ ile eşleştirilir ve sonuç hatalı olabilir: bazı kareleriniz eksik kalabilir ya da size benzeyen biri çıkabilir.
+      Böyle bir durumda selfie’yi yeniden çekin veya fotoğrafçınıza ({ev.seller?.title || ev.studioName}) söyleyin.
+    </p>
+  );
+}
+
 // Misafir turu: adım adım ilerleyen sayfanın her aşaması için ayrı (FR-27)
 const TOURS = {
   intro: [
@@ -240,6 +250,7 @@ export default function GuestEvent() {
             için yüz verimin işlenmesine açık rıza veriyorum.
           </label>
         </div>
+        <MatchNotice ev={ev} />
         <button className="btn primary block lg" disabled={!consent} onClick={() => setStep('selfie')} data-tour="continue">
           Devam et
         </button>
@@ -321,6 +332,8 @@ export default function GuestEvent() {
           />
         </>
       )}
+
+      {photos && <MatchNotice ev={ev} />}
 
       <div className="card stack" style={{ marginTop: 24 }} data-tour="retake">
         <b>Beğenmediğiniz bir kare mi var?</b>
