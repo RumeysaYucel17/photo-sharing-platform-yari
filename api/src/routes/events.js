@@ -2,12 +2,13 @@
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
-import { many, one, query } from '../db.js';
+import { many, one, query, tx } from '../db.js';
 import { config } from '../config.js';
 import { ownEvent, requirePhotographer } from '../lib/auth.js';
 import { publish, subscribe } from '../lib/redis.js';
 import { cleanUrls } from '../lib/photoUrls.js';
 import { storage } from '../lib/storage.js';
+import { maskEmail, maskPhone } from '../lib/mask.js';
 import { HttpError, orderCode, randomToken, slugify } from '../lib/util.js';
 import { assertTransition, nextStates } from '../domain/stateMachines.js';
 import { DomainEvent } from '../domain/domainEvents.js';
@@ -149,6 +150,7 @@ r.get('/:eventId', async (req, res) => {
   res.json({ event: publicEvent(e, await stats(e.event_id)) });
 });
 
+// #region SECURITY - SQL INJECTION: dinamik UPDATE, sütun adı kodda sabit, değer parametre
 r.patch('/:eventId', async (req, res) => {
   const e = await ownEvent(req);
   const b = eventSchema.partial().parse(req.body);
@@ -184,6 +186,7 @@ r.patch('/:eventId', async (req, res) => {
   const updated = await one(`UPDATE events SET ${sets.join(', ')} WHERE event_id = $${vals.length} RETURNING *`, vals);
   res.json({ event: publicEvent(updated, await stats(e.event_id)) });
 });
+// #endregion
 
 // KVKK: etkinliği silmek tüm fotoğrafları, yüz vektörlerini ve misafir oturumlarını siler;
 // ödenmiş siparişler kişisel bilgileri çıkarılarak kalır
@@ -284,8 +287,11 @@ r.get('/:eventId/orders', async (req, res) => {
     orders: rows.map((o) => ({
       id: o.order_id,
       buyer: `${o.buyer_name} ${o.buyer_surname}`,
-      email: o.buyer_email,
-      phone: o.buyer_phone,
+      // #region ETHICS - MASKELEME: sipariş listesi
+      // Listede maskeli; açık hâli yalnızca /orders/:orderId/contact ile, gerektiğinde istenir
+      email: maskEmail(o.buyer_email),
+      phone: maskPhone(o.buyer_phone),
+      // #endregion
       itemCount: o.is_bundle ? 'Paket' : o.item_count,
       totalTl: o.total_amount,
       platformFeeTl: o.platform_fee,
@@ -299,20 +305,36 @@ r.get('/:eventId/orders', async (req, res) => {
   });
 });
 
+// #region ETHICS - MASKELEME: açık bilgi yalnızca etkinliğin sahibine
+// Alıcının açık iletişim bilgisi: yalnızca etkinliğin sahibi, tek sipariş için ("Göster" düğmesi)
+r.get('/:eventId/orders/:orderId/contact', async (req, res) => {
+  const e = await ownEvent(req);
+  const o = await one('SELECT buyer_email, buyer_phone FROM orders WHERE order_id = $1 AND event_id = $2', [
+    req.params.orderId,
+    e.event_id,
+  ]);
+  if (!o) throw new HttpError(404, 'Sipariş bulunamadı');
+  res.json({ email: o.buyer_email, phone: o.buyer_phone });
+});
+// #endregion
+
 // Doğrudan ödeme (offline): misafir fotoğrafçıya ödedikten sonra fotoğrafçı siparişi onaylar ya da iptal eder.
 // Yalnızca bekleyen ve doğrudan ödemeli siparişler değişir; kartla ödenen siparişlere elle dokunulamaz.
 async function settleOffline(req, status) {
   const e = await ownEvent(req);
-  const o = await one(
-    `UPDATE orders SET status = $3::varchar, paid_at = CASE WHEN $3::varchar = 'paid' THEN now() ELSE NULL END
-      WHERE order_id = $1 AND event_id = $2 AND payment_method = 'offline' AND status = 'pending' RETURNING *`,
-    [req.params.orderId, e.event_id, status],
-  );
-  if (!o) throw new HttpError(409, 'Sipariş bulunamadı ya da zaten sonuçlanmış');
-  await query(`UPDATE payments SET status = $2 WHERE order_id = $1 AND status = 'initiated'`, [
-    o.order_id,
-    status === 'paid' ? 'success' : 'failure',
-  ]);
+  const o = await tx(async (c) => {
+    const { rows } = await c.query(
+      `UPDATE orders SET status = $3::varchar, paid_at = CASE WHEN $3::varchar = 'paid' THEN now() ELSE NULL END
+        WHERE order_id = $1 AND event_id = $2 AND payment_method = 'offline' AND status = 'pending' RETURNING *`,
+      [req.params.orderId, e.event_id, status],
+    );
+    if (!rows[0]) throw new HttpError(409, 'Sipariş bulunamadı ya da zaten sonuçlanmış');
+    await c.query(`UPDATE payments SET status = $2 WHERE order_id = $1 AND status = 'initiated'`, [
+      rows[0].order_id,
+      status === 'paid' ? 'success' : 'failure',
+    ]);
+    return rows[0];
+  });
   if (status === 'paid') {
     await publish(e.event_id, {
       type: DomainEvent.ORDER_PAID,

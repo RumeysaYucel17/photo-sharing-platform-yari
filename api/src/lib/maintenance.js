@@ -8,9 +8,10 @@
  * telefonu çıkarılır; tutar, tarih, adet, fotoğrafçı ve etkinlik adı kalır (muhasebe ve platform istatistiği).
  * Ödenmemiş (bekleyen / başarısız) siparişlerin saklanacak bir değeri yoktur, silinir.
  */
-import { many, query, tx } from '../db.js';
+import { many, one, query, tx } from '../db.js';
 import { keys, storage } from './storage.js';
 
+// #region ETHICS - veri silme ve anonimleştirme
 /**
  * Etkinliği tamamen siler (galeri süresi dolduğunda ya da fotoğrafçı sildiğinde).
  * Önce dosyalar: depolama silinemezse veritabanına dokunulmaz, yarım silme olmaz.
@@ -33,8 +34,23 @@ export async function deleteEvent(eventId) {
     await c.query('DELETE FROM events WHERE event_id = $1', [eventId]);
   });
 }
+// #endregion
+
+// #region ETHICS - hesap silme: stüdyo ve bütün verileri
+/**
+ * Stüdyo hesabını tüm etkinlikleriyle siler (stüdyonun kendisi ya da yönetici).
+ * Her etkinlik galeri silmesiyle aynı yoldan geçer; ödenmiş siparişler kişisel bilgisi çıkarılarak kalır.
+ * @returns {Promise<boolean>} hesap bulunup silindiyse true
+ */
+export async function deleteStudio(userId) {
+  const events = await many('SELECT event_id FROM events WHERE photographer_id = $1', [userId]);
+  for (const e of events) await deleteEvent(e.event_id);
+  return !!(await one('DELETE FROM users WHERE user_id = $1 RETURNING user_id', [userId]));
+}
+// #endregion
 
 export async function purgeExpired({ log = console.log } = {}) {
+  // #region ETHICS - yüz verisi 90 gün sonra otomatik silinir
   // 1) Yüz verileri: galeri açık kalsa da etkinlikten 90 gün sonra silinir. Tek SQL ifadesi = tek işlem (yarım silme olmaz).
   const faceDue = await many(
     `SELECT event_id FROM events
@@ -50,6 +66,7 @@ export async function purgeExpired({ log = console.log } = {}) {
     );
     log(`Yüz verileri silindi (galeri açık kalır): ${e.event_id}`);
   }
+  // #endregion
 
   // 2) Galeri: fotoğrafçının seçtiği süre dolunca her şey silinir
   const expired = await many(`SELECT event_id FROM events WHERE expires_at IS NOT NULL AND expires_at < now()`);

@@ -10,7 +10,15 @@ export default defineConfig({
     // Beyaz kutu kapsamı: saf iş kuralları (veritabanı/ağ gerektirmeyen katman) için eşik
     coverage: {
       provider: 'v8',
-      include: ['src/domain/**', 'src/lib/pricing.js', 'src/lib/util.js', 'src/lib/jobOptions.js', 'src/lib/maintenance.js', 'src/lib/images.js'],
+      include: [
+        'src/domain/**',
+        'src/lib/pricing.js',
+        'src/lib/util.js',
+        'src/lib/mask.js',
+        'src/lib/jobOptions.js',
+        'src/lib/maintenance.js',
+        'src/lib/images.js',
+      ],
       reporter: ['text', 'html', 'json-summary'],
       thresholds: { lines: 90, functions: 90, branches: 80 },
     },

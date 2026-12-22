@@ -134,10 +134,12 @@ r.post('/galleries/:slug/open', requireCustomer, async (req, res) => {
   res.json({ token: sign({ role: 'couple', eventId: e.event_id }, '60d') });
 });
 
+// #region ETHICS - hesap silme: müşteri
 // KVKK: müşteri hesabını ve galeri bağlantılarını siler (galerinin kendisi fotoğrafçıda kalır)
 r.delete('/me', requireCustomer, async (req, res) => {
   await query('DELETE FROM customers WHERE customer_id = $1', [req.auth.sub]);
   res.json({ ok: true });
 });
+// #endregion
 
 export default r;

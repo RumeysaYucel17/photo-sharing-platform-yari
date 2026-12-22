@@ -21,12 +21,14 @@ export const priceStr = (tl) => Number(tl).toFixed(2);
 /** Misafirin ödeme açıklamasına yazacağı kısa sipariş kodu: UUID'nin ilk 8 hanesi, büyük harf */
 export const orderCode = (id) => String(id).replace(/-/g, '').slice(0, 8).toUpperCase();
 
+// #region OOP - kalıtım (inheritance): HttpError, Error sınıfından türer
 export class HttpError extends Error {
   constructor(status, message) {
     super(message);
     this.status = status;
   }
 }
+// #endregion
 
 export const safeFilename = (name) => (name || 'foto.jpg').replace(/[^\w.\-çğıöşüÇĞİÖŞÜ ]+/g, '_').slice(0, 120);
 

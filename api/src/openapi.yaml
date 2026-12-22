@@ -191,6 +191,22 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+    delete:
+      tags:
+        - Kimlik
+      summary: Stüdyo hesabını tüm etkinlik ve fotoğraflarıyla sil (KVKK)
+      operationId: delete_api_auth_me
+      x-requirements: FR-01, NFR-10
+      security: *id001
+      responses:
+        '200':
+          description: Başarılı
+        '401':
+          description: Oturum gerekli / hatalı kimlik
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /api/auth/plans:
     get:
       tags:
@@ -844,6 +860,34 @@ paths:
                 $ref: '#/components/schemas/Error'
         '404':
           description: Bulunamadı
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/events/{eventId}/orders/{orderId}/contact:
+    get:
+      tags:
+        - Etkinlik
+      summary: Alıcının açık iletişim bilgisi (listede maskelidir)
+      operationId: get_api_events_eventId_orders_orderId_contact
+      x-requirements: FR-20, NFR-10
+      parameters:
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            type: string
+      security: *id001
+      responses:
+        '200':
+          description: Başarılı
+        '401':
+          description: Oturum gerekli / hatalı kimlik
           content:
             application/json:
               schema:

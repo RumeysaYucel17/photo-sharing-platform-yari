@@ -4,12 +4,14 @@ import rateLimit from 'express-rate-limit';
 import { z } from 'zod';
 import { config } from '../config.js';
 import { one, many } from '../db.js';
-import { requireRole, sign } from '../lib/auth.js';
+import { requirePhotographer, requireRole, sign } from '../lib/auth.js';
+import { deleteStudio } from '../lib/maintenance.js';
 import { HttpError } from '../lib/util.js';
 import { LEGAL_VERSION } from '../lib/legal.js';
 
 const r = Router();
 
+// #region SECURITY - BRUTE FORCE: 15 dakikada en fazla 10 hatalı giriş
 // Kaba kuvvet koruması (NFR-09, EXT-04): bir IP'den 15 dakikada en fazla N hatalı giriş.
 // Başarılı girişler sayılmaz, böylece doğru şifreyi giren kullanıcı engellenmez.
 const loginLimiter = rateLimit({
@@ -20,7 +22,9 @@ const loginLimiter = rateLimit({
   legacyHeaders: false,
   message: { error: 'Çok fazla hatalı giriş denemesi. 15 dakika sonra tekrar deneyin.' },
 });
+// #endregion
 
+// #region SECURITY - girdi doğrulama (Zod, sunucu tarafı)
 const registerSchema = z.object({
   email: z
     .string()
@@ -33,6 +37,7 @@ const registerSchema = z.object({
   // Kullanım koşulları + aydınlatma metni: kutu işaretlenmeden hesap açılmaz
   acceptTerms: z.literal(true, { errorMap: () => ({ message: 'Kullanım koşullarını kabul etmeniz gerekiyor' }) }),
 });
+// #endregion
 
 export const publicUser = (u) => ({
   id: u.user_id,
@@ -53,6 +58,7 @@ export const publicUser = (u) => ({
   sellerComplete: !!(u.seller_title && u.seller_tax_id && u.seller_address),
 });
 
+// #region SECURITY - BCRYPT: şifre özetlenerek (hash) saklanır
 r.post('/register', async (req, res) => {
   const b = registerSchema.parse(req.body);
   if (await one('SELECT 1 FROM users WHERE email = $1', [b.email])) {
@@ -66,13 +72,16 @@ r.post('/register', async (req, res) => {
   );
   res.status(201).json({ token: sign({ role: u.role, sub: u.user_id }), user: publicUser(u) });
 });
+// #endregion
 
+// #region SECURITY - SQL INJECTION: girişte önce Zod, sonra parametreli sorgu, sonra bcrypt
 r.post('/login', loginLimiter, async (req, res) => {
   const b = z.object({ email: z.string().email(), password: z.string() }).parse(req.body);
   const u = await one('SELECT * FROM users WHERE email = $1', [b.email.toLowerCase().trim()]);
   if (!u || !(await bcrypt.compare(b.password, u.password_hash))) throw new HttpError(401, 'E-posta veya şifre hatalı');
   res.json({ token: sign({ role: u.role, sub: u.user_id }), user: publicUser(u) });
 });
+// #endregion
 
 r.get('/me', requireRole('photographer', 'admin'), async (req, res) => {
   const u = await one(
@@ -144,5 +153,13 @@ r.put('/me/seller', requireRole('photographer'), async (req, res) => {
   );
   res.json({ user: publicUser(u) });
 });
+
+// #region ETHICS - hesap silme: stüdyo
+// KVKK: stüdyo kendi hesabını, etkinliklerini, fotoğraflarını ve misafirlerin yüz verilerini tek adımda siler
+r.delete('/me', requirePhotographer, async (req, res) => {
+  if (!(await deleteStudio(req.auth.sub))) throw new HttpError(404, 'Hesap bulunamadı');
+  res.json({ ok: true });
+});
+// #endregion
 
 export default r;

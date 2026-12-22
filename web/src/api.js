@@ -17,6 +17,7 @@ const store = {
 };
 export { store };
 
+// #region OOP - kapsülleme (encapsulation): get ve set
 export const auth = {
   get token() {
     return store.get('ak_token');
@@ -25,13 +26,19 @@ export const auth = {
     store.set('ak_token', v);
   },
 };
+// #endregion
 
+// #region OOP - kalıtım (inheritance): ApiError, Error sınıfından türer
 export class ApiError extends Error {
   constructor(status, message) {
     super(message);
     this.status = status;
   }
 }
+// #endregion
+
+// #region API - arayüz API'ye buradan bağlanır (fetch); TRY CATCH
+const UNAVAILABLE = 'Servis geçici olarak kullanılamıyor. Lütfen biraz sonra tekrar deneyin.';
 
 export async function api(path, { method = 'GET', body, token, headers = {}, form } = {}) {
   const h = { ...headers };
@@ -42,17 +49,23 @@ export async function api(path, { method = 'GET', body, token, headers = {}, for
     h['Content-Type'] = 'application/json';
     payload = JSON.stringify(body);
   }
-  const res = await fetch(`/api${path}`, { method, headers: h, body: payload });
-  const text = await res.text();
+  let res, text;
+  try {
+    res = await fetch(`/api${path}`, { method, headers: h, body: payload });
+    text = await res.text();
+  } catch {
+    throw new ApiError(0, 'Sunucuya ulaşılamıyor. İnternet bağlantınızı kontrol edip tekrar deneyin.');
+  }
   let data = null;
   try {
     data = text ? JSON.parse(text) : null;
   } catch {
-    data = { error: text };
+    data = { error: res.status >= 500 ? '' : text }; // vekil sunucunun HTML hata sayfasını gösterme
   }
-  if (!res.ok) throw new ApiError(res.status, data?.error || `Hata (${res.status})`);
+  if (!res.ok) throw new ApiError(res.status, data?.error || (res.status >= 502 ? UNAVAILABLE : `Hata (${res.status})`));
   return data;
 }
+// #endregion
 
 // Müşteri (gelin & damat) hesabı ayrı saklanır: stüdyo ve müşteri oturumları birbirine karışmaz
 export const customerAuth = {

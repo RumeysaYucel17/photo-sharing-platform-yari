@@ -14,6 +14,7 @@ CREATE TABLE IF NOT EXISTS subscription_plans (
 );
 
 -- 2) Kullanıcılar (fotoğrafçılar ve yöneticiler)
+-- #region DATABASE - kullanıcılar tablosu: şifre yerine password_hash
 CREATE TABLE IF NOT EXISTS users (
   user_id       UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   email         VARCHAR(255) NOT NULL UNIQUE,
@@ -25,6 +26,7 @@ CREATE TABLE IF NOT EXISTS users (
   plan_id       INT REFERENCES subscription_plans(plan_id) ON DELETE SET NULL,
   created_at    TIMESTAMPTZ  NOT NULL DEFAULT now()
 );
+-- #endregion
 
 -- 3) Etkinlikler (düğün, nişan ...)
 CREATE TABLE IF NOT EXISTS events (
@@ -70,6 +72,7 @@ CREATE TABLE IF NOT EXISTS photos (
 CREATE INDEX IF NOT EXISTS photos_event_idx ON photos(event_id, created_at);
 
 -- 5) Fotoğraflardaki yüzler (L2-normalize 512 boyutlu vektörler)
+-- #region DATABASE - yüz vektörleri tablosu (pgvector)
 CREATE TABLE IF NOT EXISTS faces (
   face_id         BIGSERIAL PRIMARY KEY,
   photo_id        UUID NOT NULL REFERENCES photos(photo_id) ON DELETE CASCADE,
@@ -79,6 +82,7 @@ CREATE TABLE IF NOT EXISTS faces (
   detection_score REAL NOT NULL
 );
 CREATE INDEX IF NOT EXISTS faces_event_idx ON faces(event_id);
+-- #endregion
 
 -- 6) Misafir oturumları. Selfie SAKLANMAZ; yalnızca açık rızayla yüz vektörü tutulur.
 CREATE TABLE IF NOT EXISTS guest_sessions (

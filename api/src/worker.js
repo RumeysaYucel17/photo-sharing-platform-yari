@@ -11,6 +11,7 @@ import { connection, publish } from './lib/redis.js';
 import { one, many, query, toVector, tx } from './db.js';
 import { embedFaces } from './lib/face.js';
 import { keys, storage } from './lib/storage.js';
+import { maskText } from './lib/mask.js';
 import { DomainEvent } from './domain/domainEvents.js';
 import { isFinalAttempt } from './lib/jobOptions.js';
 import { purgeExpired } from './lib/maintenance.js';
@@ -114,9 +115,10 @@ async function buildZip(job) {
 
 const concurrency = Number(process.env.WORKER_CONCURRENCY || 2);
 
+// #region SAFETY - başarısız iş yeniden denenir, son denemede işaretlenir
 const photoWorker = new Worker('photos', processPhoto, { connection, concurrency });
 photoWorker.on('failed', async (job, err) => {
-  console.error(`Fotoğraf işlenemedi ${job?.data?.photoId}: ${err.message}`);
+  console.error(`Fotoğraf işlenemedi ${job?.data?.photoId}: ${maskText(err.message)}`);
   if (isFinalAttempt(job)) {
     await query(`UPDATE photos SET status = 'failed', error_message = $2 WHERE photo_id = $1`, [
       job.data.photoId,
@@ -124,11 +126,12 @@ photoWorker.on('failed', async (job, err) => {
     ]);
   }
 });
+// #endregion
 photoWorker.on('completed', (job, r) => console.log(`✓ ${job.data.photoId} ${JSON.stringify(r)}`));
 
 const zipWorker = new Worker('zips', buildZip, { connection, concurrency: 1 });
 zipWorker.on('failed', async (job, err) => {
-  console.error(`Zip hazırlanamadı ${job?.data?.downloadId}: ${err.message}`);
+  console.error(`Zip hazırlanamadı ${job?.data?.downloadId}: ${maskText(err.message)}`);
   if (job) await query(`UPDATE downloads SET status = 'failed' WHERE download_id = $1`, [job.data.downloadId]);
 });
 

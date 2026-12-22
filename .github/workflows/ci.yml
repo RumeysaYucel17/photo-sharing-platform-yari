@@ -135,8 +135,14 @@ jobs:
   security:
     name: Güvenlik (DevSecOps)
     runs-on: ubuntu-latest
+    # gitleaks, PR'daki commit listesini okur ve bu aralığı tarar (yalnızca okuma izni)
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22

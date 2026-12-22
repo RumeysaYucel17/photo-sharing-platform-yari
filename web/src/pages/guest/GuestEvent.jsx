@@ -29,6 +29,18 @@ function ConsentText({ ev }) {
   );
 }
 
+// #region ETHICS - yapay zekâ uyarısı
+/** Yapay zekâ uyarısı: eşleştirme kesin değildir, son kararı misafir ve fotoğrafçı verir. */
+function MatchNotice({ ev }) {
+  return (
+    <p className="small muted" style={{ margin: '12px 0 0' }} data-testid="match-notice">
+      Fotoğraflar yapay zekâ ile eşleştirilir ve sonuç hatalı olabilir: bazı kareleriniz eksik kalabilir ya da size benzeyen biri çıkabilir.
+      Böyle bir durumda selfie’yi yeniden çekin veya fotoğrafçınıza ({ev.seller?.title || ev.studioName}) söyleyin.
+    </p>
+  );
+}
+// #endregion
+
 // Misafir turu: adım adım ilerleyen sayfanın her aşaması için ayrı (FR-27)
 const TOURS = {
   intro: [
@@ -76,7 +88,9 @@ export default function GuestEvent() {
   const [err, setErr] = useState(null);
   const [token, setToken] = useState(() => store.get(gkey(slug)));
   const [step, setStep] = useState(token ? 'photos' : 'intro');
+  // #region ETHICS - rıza kutusu başlangıçta boş (false)
   const [consent, setConsent] = useState(false);
+  // #endregion
   const [tableNo, setTableNo] = useState(params.get('masa') || store.get(`${gkey(slug)}_masa`) || '');
   const [busy, setBusy] = useState(false);
   const [photos, setPhotos] = useState(null);
@@ -150,6 +164,7 @@ export default function GuestEvent() {
     return () => clearTimeout(t);
   }, [photos, seen, slug]);
 
+  // #region SAFETY - TRY CATCH: arayüzde hata kullanıcıya gösterilir
   const sendSelfie = async (blob) => {
     setBusy(true);
     setErr(null);
@@ -169,6 +184,7 @@ export default function GuestEvent() {
       setBusy(false);
     }
   };
+  // #endregion
 
   const toggleCart = (id) =>
     setCart((c) => {
@@ -240,6 +256,7 @@ export default function GuestEvent() {
             için yüz verimin işlenmesine açık rıza veriyorum.
           </label>
         </div>
+        <MatchNotice ev={ev} />
         <button className="btn primary block lg" disabled={!consent} onClick={() => setStep('selfie')} data-tour="continue">
           Devam et
         </button>
@@ -321,6 +338,8 @@ export default function GuestEvent() {
           />
         </>
       )}
+
+      {photos && <MatchNotice ev={ev} />}
 
       <div className="card stack" style={{ marginTop: 24 }} data-tour="retake">
         <b>Beğenmediğiniz bir kare mi var?</b>

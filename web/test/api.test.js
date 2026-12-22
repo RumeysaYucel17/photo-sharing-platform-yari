@@ -45,4 +45,14 @@ describe('api()', () => {
     expect(err.status).toBe(401);
     expect(err.message).toBe('Şifre hatalı');
   });
+  it('sunucuya ulaşılamazsa anlaşılır mesaj verir', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
+    const err = await api('/x').catch((e) => e);
+    expect(err).toBeInstanceOf(ApiError);
+    expect(err.message).toMatch(/Sunucuya ulaşılamıyor/);
+  });
+  it('API kapalıyken (502) vekil sunucunun HTML sayfası gösterilmez', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('<html>Bad Gateway</html>', { status: 502 })));
+    expect((await api('/x').catch((e) => e)).message).toMatch(/Servis geçici olarak/);
+  });
 });

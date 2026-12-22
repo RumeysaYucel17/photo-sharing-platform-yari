@@ -1,3 +1,4 @@
+// #region SECURITY - ENV: gizli bilgiler koddan değil .env dosyasından okunur
 // Tüm ayarlar ortam değişkenlerinden okunur. Bkz. kök dizindeki .env.example
 const env = process.env;
 
@@ -6,6 +7,7 @@ function required(name, fallback) {
   if (v === undefined || v === '') throw new Error(`Ortam değişkeni eksik: ${name}`);
   return v;
 }
+// #endregion
 
 const isProd = env.NODE_ENV === 'production';
 

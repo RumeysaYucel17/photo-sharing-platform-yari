@@ -1,3 +1,4 @@
+# region DOMAIN - alan adı ve www yönlendirmesi
 # DOMAIN birden çok ad alabilir, ör. "karemde.com.tr, www.karemde.com.tr"; her biri için sertifika alınır
 {$DOMAIN:localhost} {
 	encode zstd gzip
@@ -7,6 +8,8 @@
 	@www vars_regexp www {http.request.host} ^www\.(.+)$
 	redir @www https://{re.www.1}{uri} permanent
 
+# endregion
+	# region SECURITY - güvenlik başlıkları (HTTPS, HSTS)
 	# Güvenlik başlıkları + yapay zekâ eğitimi / veri madenciliği yasağı (robots.txt ve ai.txt ile birlikte)
 	header {
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
@@ -18,6 +21,7 @@
 		tdm-reservation "1"
 		-Server
 	}
+	# endregion
 	# Misafir galerileri, çift galerisi ve paneller arama motorlarına da kapalı
 	@private path /e/* /g/* /panel* /admin* /musteri*
 	header @private X-Robots-Tag "noindex, nofollow, noai, noimageai"
@@ -27,12 +31,14 @@
 		max_size 300MB
 	}
 
+	# region API - /api istekleri arka uca yönlenir
 	handle /api/* {
 		reverse_proxy api:4000 {
 			# Canlı bildirimler (SSE) beklemeden iletilsin
 			flush_interval -1
 		}
 	}
+	# endregion
 
 	handle {
 		root * /srv

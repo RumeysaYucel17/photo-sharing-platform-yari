@@ -32,6 +32,7 @@ function NotFound() {
   );
 }
 
+// #region WEB FRAMEWORK - React sayfa yönlendirmesi
 createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <BrowserRouter>
@@ -62,3 +63,4 @@ createRoot(document.getElementById('root')).render(
     </BrowserRouter>
   </React.StrictMode>,
 );
+// #endregion

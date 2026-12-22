@@ -391,7 +391,7 @@ function Basvuru() {
       <ul>
         <li>Misafirler: misafir sayfasının altındaki "Yüz verimi sil" bağlantısıyla yüz izinizi anında silebilirsiniz.</li>
         <li>Müşteriler: "Galerilerim" sayfasından hesabınızı silebilirsiniz.</li>
-        <li>Stüdyolar: hesabın kapatılması için {C.email} adresine yazabilirsiniz.</li>
+        <li>Stüdyolar: panelin altındaki "Hesabımı ve verilerimi sil" düğmesiyle hesabınızı silebilirsiniz.</li>
       </ul>
       <p>Yanıtımızı yeterli bulmazsanız Kişisel Verileri Koruma Kurulu'na şikâyette bulunabilirsiniz.</p>
     </>

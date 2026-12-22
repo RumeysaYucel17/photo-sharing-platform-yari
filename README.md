@@ -47,7 +47,7 @@ Adım adım anlatım ve `git push` ile otomatik dağıtım ayarı: [docs/DEPLOY.
 
 - [Özellikler](#özellikler)
 - [Mimari](#mimari)
-- [Veritabanı (12 tablo)](#veritabanı-12-tablo)
+- [Veritabanı (14 tablo)](#veritabanı-14-tablo)
 - [Klasör yapısı](#klasör-yapısı)
 - [Bilgisayarda çalıştırma (geliştirme)](#bilgisayarda-çalıştırma-geliştirme)
 - [Sunucuya kurulum (Docker)](#sunucuya-kurulum-docker)
@@ -104,7 +104,7 @@ Adım adım anlatım ve `git push` ile otomatik dağıtım ayarı: [docs/DEPLOY.
 - Canlı bildirimler Redis pub/sub ile API'ye, oradan **SSE** ile fotoğrafçının telefonuna gider.
 - Para tutarları veritabanında `NUMERIC(10,2)` TL olarak saklanır, hesaplar kuruş cinsinden tam sayıyla yapılır.
 
-## Veritabanı (12 tablo)
+## Veritabanı (14 tablo)
 
 Şema: `db/init.sql` (PostgreSQL 16 + pgvector). Tüm birincil anahtarlar UUID'dir (planlar hariç).
 
@@ -122,6 +122,8 @@ Adım adım anlatım ve `git push` ile otomatik dağıtım ayarı: [docs/DEPLOY.
 | `payments` | Ödeme denemeleri: sağlayıcı, belirteç, sağlayıcı ödeme no, tutar, durum (initiated / success / failure) |
 | `album_selections` | Çiftin albüm için seçtiği fotoğraflar |
 | `downloads` | Zip indirme işleri (all / album), durum, dosya anahtarı |
+| `customers` | Müşteri (gelin & damat) hesapları: e-posta, şifre özeti (bcrypt), ad, telefon |
+| `customer_events` | Müşterinin hesabına bağladığı galeriler |
 
 ## Klasör yapısı
 
@@ -138,7 +140,7 @@ photo-sharing-platform/
 ├── uploader/                etkinlikte laptop'ta çalışan klasör izleyici
 ├── load/k6-guest.js         yük testi
 ├── scripts/                 yedek alma / geri yükleme
-├── db/init.sql              PostgreSQL + pgvector şeması (12 tablo)
+├── db/init.sql              PostgreSQL + pgvector şeması (14 tablo)
 ├── .github/workflows/       ci.yml, deploy.yml
 └── docker-compose.yml, Caddyfile, .env.example
 ```
@@ -224,11 +226,10 @@ Alan adının DNS **A kaydı** sunucuyu göstermeli; Caddy sertifikayı kendisi 
 
 Son çalıştırma sonuçları:
 
-- API birim + entegrasyon: **33/33**
-- Ön yüz birim: **7/7**
-- Yüz servisi: **11/11**
-- API uçtan uca: **19/19**
-- Playwright: **4/4**
+- API birim: **154/154**, API entegrasyon: **47/47** (22 Aralık 2026)
+- Ön yüz birim: **17/17**, canlı yükleyici: **11/11** (22 Aralık 2026)
+- Yüz servisi: **11 geçti**, model yüklü olmadığı için 3 model testi atlandı (22 Aralık 2026)
+- API uçtan uca: **19/19**, Playwright: **4/4** (önceki sürüm)
 - k6 (200 eşzamanlı sanal misafir, kısa deneme): p95 = 4,5 ms, hata oranı %0
 
 **API uçtan uca testi** (`api/test/e2e.js`) şunları sırayla dener: kayıt, etkinlik, önizleme ve orijinal yükleme, yüz eşleşmesi, yanlış kişinin eşleşmemesi, rıza kontrolü, tekrar çekim bildirimi, ödeme, indirme, çift girişi, albüm onayı, CSV, zip, KVKK silme, yönetici işlemleri.

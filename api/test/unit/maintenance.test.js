@@ -4,7 +4,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const db = vi.hoisted(() => {
-  const d = { many: vi.fn(), query: vi.fn() };
+  const d = { many: vi.fn(), one: vi.fn(), query: vi.fn() };
   d.tx = vi.fn(async (fn) => fn({ query: d.query }));
   return d;
 });
@@ -15,7 +15,7 @@ vi.mock('../../src/lib/storage.js', () => ({
   keys: { eventPrefix: (id) => `events/${id}/` },
 }));
 
-const { purgeExpired } = await import('../../src/lib/maintenance.js');
+const { deleteStudio, purgeExpired } = await import('../../src/lib/maintenance.js');
 
 // İlk many() çağrısı yüz verisi süresi dolanları, ikincisi galeri süresi dolanları döner
 const due = ({ faces = [], galleries = [] } = {}) =>
@@ -26,6 +26,21 @@ beforeEach(() => {
   db.query.mockResolvedValue({ rowCount: 0 });
   store.deletePrefix.mockResolvedValue(undefined); // önceki testin hata sahtesi taşınmasın
   due();
+});
+
+describe('deleteStudio (KVKK)', () => {
+  it('önce her etkinliği dosyalarıyla, sonra hesabı siler', async () => {
+    db.many.mockResolvedValue([{ event_id: 'e1' }, { event_id: 'e2' }]);
+    db.one.mockResolvedValue({ user_id: 'u1' });
+    expect(await deleteStudio('u1')).toBe(true);
+    expect(store.deletePrefix.mock.calls.flat()).toEqual(['events/e1/', 'events/e2/']);
+    expect(db.one.mock.calls[0][0]).toMatch(/DELETE FROM users/);
+  });
+  it('hesap yoksa false döner', async () => {
+    db.many.mockResolvedValue([]);
+    db.one.mockResolvedValue(null);
+    expect(await deleteStudio('yok')).toBe(false);
+  });
 });
 
 describe('purgeExpired (FR-24)', () => {

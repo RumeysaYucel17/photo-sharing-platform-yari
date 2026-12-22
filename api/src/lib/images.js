@@ -11,7 +11,9 @@ sharp.cache({ memory: 64, files: 0, items: 50 });
 
 export const SIZES = { preview: 2048, watermark: 1600, thumb: 640 };
 
+// #region SECURITY - XSS: özel karakterler etkisiz hâle getirilir
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[c]);
+// #endregion
 
 /** Görüntünün üzerine çapraz, tekrarlayan "ÖNİZLEME · Stüdyo" yazısı basar */
 export function watermarkSvg(w, h, text) {
