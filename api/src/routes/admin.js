@@ -4,7 +4,8 @@ import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import { many, one, query } from '../db.js';
 import { requireAdmin } from '../lib/auth.js';
-import { deleteEvent } from '../lib/maintenance.js';
+import { deleteStudio } from '../lib/maintenance.js';
+import { maskPhone } from '../lib/mask.js';
 import { HttpError } from '../lib/util.js';
 
 const r = Router();
@@ -33,7 +34,7 @@ r.get('/users', async (_req, res) => {
               WHERE e.photographer_id = u.user_id)::bigint AS used_bytes
        FROM users u LEFT JOIN subscription_plans p ON p.plan_id = u.plan_id ORDER BY u.created_at DESC`,
   );
-  res.json({ users: rows });
+  res.json({ users: rows.map((u) => ({ ...u, phone: maskPhone(u.phone) })) });
 });
 
 const userPatch = z.object({
@@ -65,12 +66,7 @@ r.patch('/users/:id', async (req, res) => {
 
 r.delete('/users/:id', async (req, res) => {
   if (req.params.id === req.auth.sub) throw new HttpError(400, 'Kendi hesabınızı silemezsiniz');
-  // Her etkinlik galeri silmesiyle aynı yoldan silinir: dosyalar, ödenmemiş siparişler silinir;
-  // ödenmiş siparişlerin kişisel bilgileri çıkarılır
-  const evs = await many('SELECT event_id FROM events WHERE photographer_id = $1', [req.params.id]);
-  for (const e of evs) await deleteEvent(e.event_id);
-  const u = await one('DELETE FROM users WHERE user_id = $1 RETURNING user_id', [req.params.id]);
-  if (!u) throw new HttpError(404, 'Kullanıcı bulunamadı');
+  if (!(await deleteStudio(req.params.id))) throw new HttpError(404, 'Kullanıcı bulunamadı');
   res.json({ ok: true });
 });
 

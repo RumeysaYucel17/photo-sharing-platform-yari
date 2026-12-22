@@ -121,4 +121,42 @@ describe('doğrudan ödeme (FR-20, offline)', () => {
     const list = await asStudio(studio)(request(app).get(`/api/events/${eventId}/orders`));
     expect(list.body.orders[0]).toMatchObject({ status: 'paid', paymentMethod: 'offline', netTl: 150 });
   });
+
+  it('listede alıcı bilgisi maskelidir; açık hâlini yalnızca etkinliğin sahibi görebilir (KVKK)', async () => {
+    const list = await asStudio(studio)(request(app).get(`/api/events/${eventId}/orders`));
+    expect(list.body.orders[0]).toMatchObject({ email: 'z***@ornek.com', phone: '*** *** ** 67' });
+    const url = `/api/events/${eventId}/orders/${orderId}/contact`;
+    expect((await asStudio(studio)(request(app).get(url))).body.email).toBe('zeynep@ornek.com');
+    expect((await asStudio(other)(request(app).get(url))).status).toBe(404);
+    expect((await request(app).get(url)).status).toBe(401);
+  });
+
+  it('ödeme kaydı yazılamazsa sipariş de kaydedilmez (tek işlem)', async () => {
+    const count = async () => (await pool.query('SELECT count(*)::int AS n FROM orders WHERE event_id = $1', [eventId])).rows[0].n;
+    const before = await count();
+    const { tx } = await import('../../src/db.js');
+    const err = await tx(async (c) => {
+      await c.query(
+        `INSERT INTO orders (event_id, buyer_name, buyer_surname, buyer_email, buyer_phone, total_amount, platform_fee, access_token_hash)
+         VALUES ($1, 'A', 'B', 'a@ornek.com', '0532', 10, 0, 'x')`,
+        [eventId],
+      );
+      await c.query('INSERT INTO payments (order_id) VALUES (NULL)');
+    }).catch((e) => e);
+    expect(err.table).toBe('payments'); // sipariş yazılmıştı, hata ödeme kaydında oldu
+    expect(err.rolledBack).toBe(true);
+    expect(await count()).toBe(before);
+  });
+});
+
+describe('stüdyo hesabını silme (KVKK)', () => {
+  it('stüdyo hesabını tek istekle siler; etkinliği gider, ödenmiş siparişte alıcı bilgisi kalmaz', async () => {
+    expect((await request(app).delete('/api/auth/me')).status).toBe(401);
+    expect((await asStudio(studio)(request(app).delete('/api/auth/me'))).status).toBe(200);
+    expect((await pool.query('SELECT 1 FROM events WHERE event_id = $1', [eventId])).rowCount).toBe(0);
+    const o = (await pool.query('SELECT * FROM orders WHERE order_id = $1', [orderId])).rows[0];
+    expect(o).toMatchObject({ status: 'paid', buyer_name: '-', buyer_email: 'silindi@karemde.invalid' });
+    expect((await asStudio(studio)(request(app).get('/api/auth/me'))).status).toBe(401);
+    expect((await asStudio(other)(request(app).get('/api/auth/me'))).status).toBe(200); // diğer stüdyo etkilenmez
+  });
 });

@@ -4,7 +4,8 @@ import rateLimit from 'express-rate-limit';
 import { z } from 'zod';
 import { config } from '../config.js';
 import { one, many } from '../db.js';
-import { requireRole, sign } from '../lib/auth.js';
+import { requirePhotographer, requireRole, sign } from '../lib/auth.js';
+import { deleteStudio } from '../lib/maintenance.js';
 import { HttpError } from '../lib/util.js';
 import { LEGAL_VERSION } from '../lib/legal.js';
 
@@ -143,6 +144,12 @@ r.put('/me/seller', requireRole('photographer'), async (req, res) => {
     [b.title, b.taxId, b.taxOffice, b.address, b.email, b.phone || '', req.auth.sub, b.payNote],
   );
   res.json({ user: publicUser(u) });
+});
+
+// KVKK: stüdyo kendi hesabını, etkinliklerini, fotoğraflarını ve misafirlerin yüz verilerini tek adımda siler
+r.delete('/me', requirePhotographer, async (req, res) => {
+  if (!(await deleteStudio(req.auth.sub))) throw new HttpError(404, 'Hesap bulunamadı');
+  res.json({ ok: true });
 });
 
 export default r;

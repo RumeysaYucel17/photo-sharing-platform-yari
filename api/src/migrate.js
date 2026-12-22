@@ -6,6 +6,7 @@ import path from 'node:path';
 import bcrypt from 'bcryptjs';
 import { pool } from './db.js';
 import { config } from './config.js';
+import { maskEmail } from './lib/mask.js';
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
 const candidates = [path.join(dir, '../../db/init.sql'), path.join(dir, '../db/init.sql')];
@@ -45,6 +46,6 @@ if (ADMIN_EMAIL && ADMIN_PASSWORD) {
      ON CONFLICT (email) DO UPDATE SET role = 'admin', password_hash = EXCLUDED.password_hash`,
     [ADMIN_EMAIL.toLowerCase().trim(), hash],
   );
-  console.log(`Yönetici hesabı hazır: ${ADMIN_EMAIL}`);
+  console.log(`Yönetici hesabı hazır: ${maskEmail(ADMIN_EMAIL)}`);
 }
 await pool.end();

@@ -249,7 +249,8 @@ r.post('/:slug/checkout', async (req, res) => {
   if (t.total <= 0) throw new HttpError(400, 'Tutar sıfır olamaz');
 
   const accessKey = randomToken(24);
-  const { order, items } = await tx(async (c) => {
+  // Sipariş, kalemleri ve ödeme kaydı tek işlemde: biri başarısız olursa hiçbiri kaydedilmez
+  const { order, checkout } = await tx(async (c) => {
     const { rows } = await c.query(
       `INSERT INTO orders (event_id, session_id, buyer_name, buyer_surname, buyer_email, buyer_phone,
                            total_amount, platform_fee, is_bundle, access_token_hash, agreements_version, agreed_at, payment_method)
@@ -274,14 +275,14 @@ r.post('/:slug/checkout', async (req, res) => {
       await c.query('INSERT INTO order_items (order_id, photo_id, unit_price) VALUES ($1,$2,$3)', [rows[0].order_id, p.photo_id, t.unit]);
       its.push({ photo_id: p.photo_id, unit_price: t.unit });
     }
-    return { order: rows[0], items: its };
+    const pay = await startCheckout({ order: rows[0], items: its, event: e, buyerIp: req.ip });
+    await c.query(
+      `INSERT INTO payments (order_id, provider, provider_token, amount, currency, status) VALUES ($1,$2,$3,$4,'TRY','initiated')`,
+      [rows[0].order_id, pay.provider, pay.token, rows[0].total_amount],
+    );
+    return { order: rows[0], checkout: pay };
   });
 
-  const checkout = await startCheckout({ order, items, event: e, buyerIp: req.ip });
-  await query(
-    `INSERT INTO payments (order_id, provider, provider_token, amount, currency, status) VALUES ($1,$2,$3,$4,'TRY','initiated')`,
-    [order.order_id, checkout.provider, checkout.token, order.total_amount],
-  );
   if (order.payment_method === 'offline') {
     await publish(e.event_id, {
       type: DomainEvent.ORDER_CREATED,

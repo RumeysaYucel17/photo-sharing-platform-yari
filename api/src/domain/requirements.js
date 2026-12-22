@@ -241,8 +241,8 @@ export const requirements = [
     'Erişilebilirlik',
     'Must',
     'Sistem etkinlikler süresince en az %99 erişilebilir olur',
-    ['docker-compose.yml', 'k8s/api.yaml', 'api/src/routes/meta.js'],
-    [IT],
+    ['docker-compose.yml', 'k8s/api.yaml', 'api/src/routes/meta.js', 'api/src/db.js', 'api/src/lib/face.js'],
+    [IT, 'api/test/unit/dbOutage.test.js', 'api/test/unit/face.test.js'],
   ),
   nfr(
     'NFR-07',
@@ -273,8 +273,8 @@ export const requirements = [
     'Gizlilik (Yasal)',
     'Must',
     'Selfie asla saklanmaz; misafir yüz verisi galeri açık kalsa da etkinlikten 90 gün sonra silinir (KVKK)',
-    ['api/src/routes/guest.js', 'face/app.py', 'api/src/lib/maintenance.js'],
-    [E2E, 'api/test/integration/maintenance.test.js'],
+    ['api/src/routes/guest.js', 'face/app.py', 'api/src/lib/maintenance.js', 'api/src/lib/mask.js'],
+    [E2E, 'api/test/unit/mask.test.js', 'api/test/integration/maintenance.test.js'],
   ),
   nfr(
     'NFR-11',

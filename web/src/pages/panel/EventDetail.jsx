@@ -184,6 +184,16 @@ function OrdersTab({ ev, reloadKey }) {
   const STATUS = { paid: ['Ödendi', 'ok'], pending: ['Ödeme bekliyor', 'warn'], failed: ['İptal / başarısız', 'danger'] };
   const [busyId, setBusyId] = useState(null);
   const [actErr, setActErr] = useState(null);
+  const [contacts, setContacts] = useState({}); // yalnızca "Göster" denilen siparişlerin açık bilgisi
+  const reveal = async (o) => {
+    setActErr(null);
+    try {
+      const c = await papi(`/events/${ev.id}/orders/${o.id}/contact`);
+      setContacts((m) => ({ ...m, [o.id]: c }));
+    } catch (e) {
+      setActErr(e);
+    }
+  };
   const settle = async (o, action) => {
     const q =
       action === 'mark-paid'
@@ -248,7 +258,17 @@ function OrdersTab({ ev, reloadKey }) {
                   <td>
                     {o.buyer}
                     <div className="small muted">
-                      {o.phone} · {o.code}
+                      {o.code} ·{' '}
+                      {contacts[o.id] ? (
+                        `${contacts[o.id].phone} · ${contacts[o.id].email}`
+                      ) : (
+                        <>
+                          {o.phone}{' '}
+                          <button className="btn sm ghost" onClick={() => reveal(o)}>
+                            Göster
+                          </button>
+                        </>
+                      )}
                     </div>
                   </td>
                   <td>{o.itemCount}</td>

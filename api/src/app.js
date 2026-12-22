@@ -3,7 +3,9 @@ import express from 'express';
 import YAML from 'yaml';
 import { ZodError } from 'zod';
 import { config } from './config.js';
-import { pool } from './db.js';
+import { isDbDown, neverConnected, pool } from './db.js';
+import { maskText } from './lib/mask.js';
+import { HttpError } from './lib/util.js';
 import authRoutes from './routes/auth.js';
 import eventRoutes from './routes/events.js';
 import uploadRoutes from './routes/upload.js';
@@ -68,9 +70,23 @@ app.use((err, req, res, _next) => {
   // Adres çubuğundaki bozuk kimlik (ör. geçersiz UUID) 500 değil 404 olmalı
   if (err.code === '22P02') return res.status(404).json({ error: 'Bulunamadı' });
   if (err.code === 'LIMIT_FILE_SIZE') return res.status(413).json({ error: 'Dosya çok büyük' });
+  // Loglarda e-posta, telefon, kimlik no ve oturum anahtarı maskelenir (KVKK)
+  const where = maskText(`${req.method} ${req.originalUrl}`);
+  // Veritabanı kapalı: kullanıcıya teknik ayrıntı değil, anlaşılır mesaj
+  if (isDbDown(err)) {
+    console.error(`HATA: veritabanına ulaşılamıyor [${where}]${err.rolledBack ? ' - işlem geri alındı' : ''}: ${maskText(err.message)}`);
+    // Yalnızca emin olduğumuzda söylenir. Silme birden çok adımdır (dosyalar + kayıtlar), orada söylenmez
+    const nothingSaved = err.rolledBack || (neverConnected(err) && ['POST', 'PUT', 'PATCH'].includes(req.method));
+    const saved = nothingSaved ? ' Hiçbir değişiklik kaydedilmedi.' : '';
+    return res
+      .status(503)
+      .json({ error: `Geçici bir servis kesintisi nedeniyle işlem tamamlanamadı.${saved} Lütfen biraz sonra tekrar deneyin.` });
+  }
   const status = err.status || err.statusCode || 500;
-  if (status >= 500) console.error(`[${req.method} ${req.originalUrl}]`, err);
-  res.status(status).json({ error: status >= 500 && config.isProd ? 'Sunucu hatası' : err.message });
+  if (status >= 500) console.error(`HATA [${where}]: ${maskText([err.stack || err.message, err.detail].filter(Boolean).join(' | '))}`);
+  // HttpError mesajlarını biz yazarız, güvenlidir; beklenmeyen hataların ayrıntısı canlıda gösterilmez
+  const hide = status >= 500 && config.isProd && !(err instanceof HttpError);
+  res.status(status).json({ error: hide ? 'Sunucu hatası' : err.message });
 });
 
 export default app;

@@ -134,6 +134,7 @@ export default function Dashboard() {
   const [creating, setCreating] = useState(false);
   const [planOpen, setPlanOpen] = useState(false);
   const [sellerOpen, setSellerOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
   useEffect(() => {
     if (!auth.token) nav('/studyo/giris');
   }, [nav]);
@@ -240,6 +241,10 @@ export default function Dashboard() {
             ))}
           </div>
         </div>
+
+        <button className="btn sm ghost" style={{ marginTop: 32 }} onClick={() => setDeleteOpen(true)}>
+          Hesabımı ve verilerimi sil
+        </button>
       </div>
 
       <TourButton onClick={startTour} />
@@ -263,6 +268,7 @@ export default function Dashboard() {
           }}
         />
       )}
+      {deleteOpen && <DeleteAccountModal onClose={() => setDeleteOpen(false)} onDeleted={() => nav('/')} />}
       {creating && (
         <Modal onClose={() => setCreating(false)}>
           <h2 className="serif">Yeni etkinlik</h2>
@@ -276,6 +282,41 @@ export default function Dashboard() {
         </Modal>
       )}
     </>
+  );
+}
+
+function DeleteAccountModal({ onClose, onDeleted }) {
+  const [err, setErr] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const remove = async () => {
+    setBusy(true);
+    setErr(null);
+    try {
+      await papi('/auth/me', { method: 'DELETE' });
+      auth.token = null;
+      onDeleted();
+    } catch (e) {
+      setErr(e);
+      setBusy(false);
+    }
+  };
+  return (
+    <Modal onClose={onClose}>
+      <div className="stack">
+        <h2 className="serif">Hesabımı ve verilerimi sil</h2>
+        <p style={{ margin: 0 }}>
+          Hesabınız, tüm etkinlikleriniz, fotoğraflarınız ve misafirlerin yüz verileri kalıcı olarak silinir. Ödenmiş siparişlerin yalnızca
+          tutarı ve tarihi kalır, alıcı bilgileri çıkarılır. Bu işlem geri alınamaz.
+        </p>
+        <ErrorBox error={err} />
+        <button className="btn danger block" disabled={busy} onClick={remove}>
+          {busy ? 'Siliniyor…' : 'Kalıcı olarak sil'}
+        </button>
+        <button className="btn block" disabled={busy} onClick={onClose}>
+          Vazgeç
+        </button>
+      </div>
+    </Modal>
   );
 }
 

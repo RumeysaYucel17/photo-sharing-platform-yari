@@ -33,6 +33,8 @@ export class ApiError extends Error {
   }
 }
 
+const UNAVAILABLE = 'Servis geçici olarak kullanılamıyor. Lütfen biraz sonra tekrar deneyin.';
+
 export async function api(path, { method = 'GET', body, token, headers = {}, form } = {}) {
   const h = { ...headers };
   if (token) h.Authorization = `Bearer ${token}`;
@@ -42,15 +44,20 @@ export async function api(path, { method = 'GET', body, token, headers = {}, for
     h['Content-Type'] = 'application/json';
     payload = JSON.stringify(body);
   }
-  const res = await fetch(`/api${path}`, { method, headers: h, body: payload });
-  const text = await res.text();
+  let res, text;
+  try {
+    res = await fetch(`/api${path}`, { method, headers: h, body: payload });
+    text = await res.text();
+  } catch {
+    throw new ApiError(0, 'Sunucuya ulaşılamıyor. İnternet bağlantınızı kontrol edip tekrar deneyin.');
+  }
   let data = null;
   try {
     data = text ? JSON.parse(text) : null;
   } catch {
-    data = { error: text };
+    data = { error: res.status >= 500 ? '' : text }; // vekil sunucunun HTML hata sayfasını gösterme
   }
-  if (!res.ok) throw new ApiError(res.status, data?.error || `Hata (${res.status})`);
+  if (!res.ok) throw new ApiError(res.status, data?.error || (res.status >= 502 ? UNAVAILABLE : `Hata (${res.status})`));
   return data;
 }
 
