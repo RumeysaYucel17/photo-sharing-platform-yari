@@ -5,6 +5,8 @@
 Sivas Bilim ve Teknoloji Üniversitesi, Bilgisayar Mühendisliği, Yazılım Mühendisliği dersi dönem projesi.
 Rümeysa Yücel (230201077) · Harun Can Eliaçık (230201043)
 
+> **Commit geçmişi hakkında:** Bu repo, `photo-sharing-platform` reposundan aktarılmıştır. 6–20. commit'ler özgün repoda Harun Can Eliaçık (`harun22can`) tarafından yapılmış, aktarım sırasında Rümeysa Yücel adıyla kaydedilmiştir. Özgün geçmiş eski repodadır: https://github.com/RumeysaYucel17/photo-sharing-platform
+
 ## Hızlı başlangıç (tek komut)
 
 Bilgisayarda [Docker Desktop](https://www.docker.com/products/docker-desktop/) kurulu ve açık olsun.
