@@ -5,7 +5,7 @@
 Sivas Bilim ve Teknoloji Üniversitesi, Bilgisayar Mühendisliği, Yazılım Mühendisliği dersi dönem projesi.
 Rümeysa Yücel (230201077) · Harun Can Eliaçık (230201043)
 
-> **Commit geçmişi hakkında:** Bu repo, `photo-sharing-platform` reposundan aktarılmıştır. 6–20. commit'ler özgün repoda Harun Can Eliaçık (`harun22can`) tarafından yapılmış, aktarım sırasında Rümeysa Yücel adıyla kaydedilmiştir. Özgün geçmiş eski repodadır: https://github.com/RumeysaYucel17/photo-sharing-platform
+> **Commit geçmişi hakkında:** Bu repo, `photo-sharing-platform` reposundan aktarılmıştır. 6–20. commit'lerdeki işi Rümeysa Yücel, Harun Can Eliaçık'ın bilgisayarından yapmıştır; bu yüzden özgün repoda `harun22can` hesabıyla kayıtlıdır. Aktarımda gerçek yapanın adı yazılmıştır. Özgün geçmiş: https://github.com/RumeysaYucel17/photo-sharing-platform
 
 ## Hızlı başlangıç (tek komut)
 
