@@ -68,7 +68,7 @@ Sunucuya bağlanın (`ssh kullanici@fotopaylasim.westeurope.cloudapp.azure.com`)
 
 ```bash
 # Depo özelse: sunucuda ssh-keygen ile anahtar üretip GitHub → Settings → Deploy keys'e (salt okunur) ekleyin
-git clone git@github.com:RumeysaYucel17/photo-sharing-platform.git ~/photo-sharing-platform
+git clone git@github.com:RumeysaYucel17/photo-sharing-platform-yari.git ~/photo-sharing-platform
 cd ~/photo-sharing-platform
 sudo bash scripts/server-setup.sh fotopaylasim.westeurope.cloudapp.azure.com admin@ornek.com
 ```

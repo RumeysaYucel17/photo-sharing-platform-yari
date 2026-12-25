@@ -5,6 +5,7 @@ dist/
 # endregion
 data/
 *.log
+*.rdb
 .photoshare-state.json
 __pycache__/
 .venv/

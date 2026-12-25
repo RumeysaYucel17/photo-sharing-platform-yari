@@ -5,6 +5,8 @@
 Sivas Bilim ve Teknoloji Üniversitesi, Bilgisayar Mühendisliği, Yazılım Mühendisliği dersi dönem projesi.
 Rümeysa Yücel (230201077) · Harun Can Eliaçık (230201043)
 
+**Canlı site:** https://karemde.com.tr · **API belgesi (Swagger):** https://karemde.com.tr/api/docs
+
 ## Hızlı başlangıç (tek komut)
 
 Bilgisayarda [Docker Desktop](https://www.docker.com/products/docker-desktop/) kurulu ve açık olsun.
@@ -33,7 +35,7 @@ Adım adım anlatım ve `git push` ile otomatik dağıtım ayarı: [docs/DEPLOY.
 
 ## Bilgisayara kurmadan çalıştırma (GitHub Codespaces)
 
-[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/RumeysaYucel17/photo-sharing-platform)
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/RumeysaYucel17/photo-sharing-platform-yari)
 
 1. Yukarıdaki düğmeye basın ve **Create codespace** deyin.
 2. Sistem kendiliğinden derlenip başlar; ilk seferde 10-15 dakika sürer. Terminalde "Hazır:" satırı çıkınca adresi açın.
@@ -128,10 +130,10 @@ Adım adım anlatım ve `git push` ile otomatik dağıtım ayarı: [docs/DEPLOY.
 ## Klasör yapısı
 
 ```
-photo-sharing-platform/
+photo-sharing-platform-yari/
 ├── api/                     Node.js API + worker
 │   ├── src/app.js           Express uygulaması (testler sunucu açmadan kullanır)
-│   ├── src/routes/          auth, events, upload, guest, couple, payments, admin, files
+│   ├── src/routes/          auth, customer, events, upload, guest, couple, payments, admin, files, meta
 │   ├── src/lib/             storage (R2/yerel), payments (iyzico/mock), pricing, face, redis, auth
 │   ├── src/worker.js        arka plan işleri
 │   └── test/                unit/ (Vitest), integration/ (Supertest), e2e.js
@@ -187,7 +189,7 @@ npm run dev            # http://localhost:5173
 En az 2 çekirdek ve 4 GB RAM önerilir (yüz modeli yaklaşık 1 GB RAM kullanır).
 
 ```bash
-git clone <repo> && cd photo-sharing-platform
+git clone https://github.com/RumeysaYucel17/photo-sharing-platform-yari.git && cd photo-sharing-platform-yari
 cp .env.example .env        # DOMAIN, JWT_SECRET, POSTGRES_PASSWORD, ADMIN_*, R2 ve iyzico bilgilerini doldurun
 docker compose up -d --build
 docker compose ps           # tüm servisler "healthy" olmalı

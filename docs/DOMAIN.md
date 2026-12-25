@@ -41,8 +41,8 @@ GitHub → <https://github.com/settings/codespaces> → **Codespaces secrets** �
 
 | Ad | Değer | Depo erişimi |
 |---|---|---|
-| `CLOUDFLARE_TUNNEL_TOKEN` | 3. adımdaki token | `RumeysaYucel17/photo-sharing-platform` |
-| `PUBLIC_DOMAIN` | `fotopaylasim.me` | `RumeysaYucel17/photo-sharing-platform` |
+| `CLOUDFLARE_TUNNEL_TOKEN` | 3. adımdaki token | `RumeysaYucel17/photo-sharing-platform-yari` |
+| `PUBLIC_DOMAIN` | `fotopaylasim.me` | `RumeysaYucel17/photo-sharing-platform-yari` |
 
 ## 5. Codespace'i yeniden başlatın
 
